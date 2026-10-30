@@ -28,6 +28,11 @@
 !/Rec-AD/code/**/*.py
 !/Rec-AD/code/requirements.txt
 !/Rec-AD/code/config.yaml
+# The method note for the common-FPR class-gap analysis. It documents how one reported
+# number is computed, so a reader of the code needs it beside the code; it is prose rather
+# than source, which is why the wildcard above excludes it. Named alone rather than widening
+# the pattern to *.md, for the same fail-closed reason the results list below is enumerated.
+!/Rec-AD/code/ANALYSIS-COMMON-FPR.md
 
 # Large generated inputs are rebuilt by the documented command; the IEEE 300-bus case alone
 # is 763 MB, above GitHub's 100 MB per-file limit.
