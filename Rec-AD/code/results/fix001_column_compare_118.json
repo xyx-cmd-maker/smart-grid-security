@@ -1,0 +1,218 @@
+{
+  "question": "which stored arrays changed between ieee118.npz and ieee118_fix001.npz?",
+  "system": "118",
+  "environment": {
+    "python": "3.14.4",
+    "numpy": "2.4.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "command": "python code/analysis/compare_fix001_columns.py 118"
+  },
+  "files": {
+    "old": {
+      "path": "code\\data_cache\\ieee118.npz",
+      "bytes": 331958988,
+      "sha256": "eb5eeea9b9e234f07f31a18f6727c2858513183c4ca796fbd62f7d25301be266"
+    },
+    "new": {
+      "path": "code\\data_cache\\ieee118_fix001.npz",
+      "bytes": 331669071,
+      "sha256": "bd440dfc5a206493c23d6135b10003d32405dcfdf3c553ae187f19ac37791717"
+    }
+  },
+  "arrays": {
+    "dense": {
+      "shape": [
+        30000,
+        297
+      ],
+      "dtype": "float32",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "sparse": {
+      "shape": [
+        30000,
+        8
+      ],
+      "dtype": "int64",
+      "n_diff": 8984,
+      "n_rows": 4384,
+      "identical": false
+    },
+    "label": {
+      "shape": [
+        30000
+      ],
+      "dtype": "int64",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "attack_type": {
+      "shape": [
+        30000
+      ],
+      "dtype": "int64",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "meta": {
+      "status": "shape_or_dtype_differs",
+      "shape_old": [],
+      "shape_new": [],
+      "dtype_old": "<U1850",
+      "dtype_new": "<U1918"
+    },
+    "node_feat": {
+      "shape": [
+        30000,
+        118,
+        4
+      ],
+      "dtype": "float32",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "adj": {
+      "shape": [
+        118,
+        118
+      ],
+      "dtype": "float32",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "h_matrix": {
+      "shape": [
+        297,
+        117
+      ],
+      "dtype": "float32",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "split": {
+      "shape": [
+        30000
+      ],
+      "dtype": "int64",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    },
+    "window": {
+      "shape": [
+        30000,
+        8,
+        297
+      ],
+      "dtype": "float32",
+      "n_diff": 0,
+      "n_rows": 0,
+      "identical": true
+    }
+  },
+  "changed_arrays": [
+    "sparse"
+  ],
+  "unchanged_arrays": [
+    "dense",
+    "label",
+    "attack_type",
+    "node_feat",
+    "adj",
+    "h_matrix",
+    "split",
+    "window"
+  ],
+  "detail_sparse": {
+    "changed_rows": 4384,
+    "total_rows": 30000,
+    "changed_fraction": 0.14613333333333334,
+    "per_column_changed_elements": [
+      0,
+      0,
+      0,
+      791,
+      716,
+      486,
+      2607,
+      4384
+    ],
+    "by_split": {
+      "0": {
+        "changed": 3084,
+        "total": 21000
+      },
+      "1": {
+        "changed": 660,
+        "total": 4500
+      },
+      "2": {
+        "changed": 640,
+        "total": 4500
+      }
+    },
+    "by_label": {
+      "0": {
+        "changed": 2163,
+        "total": 15000
+      },
+      "1": {
+        "changed": 2221,
+        "total": 15000
+      }
+    },
+    "by_attack_type": {
+      "0": {
+        "changed": 2163,
+        "total": 15000
+      },
+      "1": {
+        "changed": 716,
+        "total": 5000
+      },
+      "2": {
+        "changed": 743,
+        "total": 5000
+      },
+      "3": {
+        "changed": 762,
+        "total": 5000
+      }
+    },
+    "unique_values_old": 28747,
+    "unique_values_new": 28727,
+    "value_range_old": [
+      0,
+      1047555
+    ],
+    "value_range_new": [
+      0,
+      1047555
+    ]
+  },
+  "closed_form_inputs": {
+    "BDD": [
+      "dense"
+    ],
+    "TemporalResidual": [
+      "window"
+    ]
+  },
+  "closed_form_inputs_unchanged": {
+    "BDD": true,
+    "TemporalResidual": true
+  },
+  "generator_code_hash_available": false,
+  "caveats": [
+    "The generator code hash at each generation time is not recorded, so 'the generator was identical' is unproven.",
+    "This comparison covers ieee118 only; the other systems need their own run of this script.",
+    "Array identity shows the inputs did not move; it does not by itself establish anything about detectors that read `sparse`."
+  ]
+}

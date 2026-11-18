@@ -172,6 +172,15 @@
 !/Rec-AD/code/results/table3_intervals.json
 !/Rec-AD/code/results/tost_equivalence.json
 
+# fix001 column-comparison artifacts (2026-11-18). Four JSONs, one per IEEE system,
+# recording which stored arrays changed between ieeeN.npz and ieeeN_fix001.npz.
+# Named individually for the same fail-closed reason as the list above. The script
+# that produces them is code/analysis/compare_fix001_columns.py, tracked by the *.py rule.
+!/Rec-AD/code/results/fix001_column_compare_14.json
+!/Rec-AD/code/results/fix001_column_compare_57.json
+!/Rec-AD/code/results/fix001_column_compare_118.json
+!/Rec-AD/code/results/fix001_column_compare_300.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/

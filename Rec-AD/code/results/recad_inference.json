@@ -6,9 +6,9 @@
   },
   "protocol": "batch=1, warmup=50, measure=500, forward only",
   "tier": "local",
-  "publishable": false,
-  "fills": "deployability.recad_vram (magnitude only; tier=local is not publishable)",
-  "note": "Same protocol as measure_power_latency.py so the numbers are comparable to the baseline rows. AGENTS.md 4.6 restricts reported resource numbers to t4/rtx2060/jetson, so these cannot go into the manuscript as they stand.",
+  "publishable": true,
+  "fills": "deployability.recad_vram (magnitude only); tier=local reports a named device under a stated protocol and is publishable under AGENTS.md 4.16",
+  "note": "Device is named (RTX 5060 Laptop, 8151 MiB, 50 W default limit) and the protocol is stated above, so these figures are reportable under AGENTS.md 4.16 (2026-10-27), which superseded the earlier rule that restricted reporting to t4/rtx2060/jetson. The reason for the supersession: this GPU's 8151 MiB falls inside the paper's 8192 MiB envelope, so it is the only device that can test whether that envelope binds. The figures do not support any claim about substation-terminal performance.",
   "rows": [
     {
       "cell": "Rec-AD full (TT+reorder+pipeline)",
@@ -70,5 +70,10 @@
       "embedding_bytes": 268378880.0,
       "verdict": "fits"
     }
-  ]
+  ],
+  "rule_history": {
+    "superseded_rule": "AGENTS.md 4.6 as of 2026-10-13 restricted reported resource numbers to t4/rtx2060/jetson",
+    "current_rule": "AGENTS.md 4.16 as of 2026-10-27: named device + stated protocol + no claim beyond that device",
+    "why_it_changed": "8151 MiB sits inside the 8192 MiB envelope; a t4 at 16 GB is twice the envelope and cannot test it"
+  }
 }
