@@ -181,6 +181,10 @@
 !/Rec-AD/code/results/fix001_column_compare_118.json
 !/Rec-AD/code/results/fix001_column_compare_300.json
 
+# Three-seed sensitivity of the IEEE-118 detector results to the train-only bin repair.
+# Produced by code/analysis/fix001_sensitivity_stats.py (tracked by the *.py rule), deterministically.
+!/Rec-AD/code/results/fix001_sensitivity_ieee118.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
