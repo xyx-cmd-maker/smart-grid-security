@@ -190,6 +190,10 @@
 !/Rec-AD/code/results_tt_ablation/tt57_dense_vs_tt_seeds12.json
 !/Rec-AD/code/results_tt_ablation/ablation_ieee57_fix001_local_tt57.partial.json
 
+# Learning-rate sweep on Rec-AD's dense arm: the model does not separate any attack
+# family at 3e-3, 1e-2 or 1e-1, and collapses to always-positive at 3e-2.
+!/Rec-AD/code/results_tt_ablation/recad_lr_probe_57.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
