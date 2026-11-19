@@ -196,6 +196,25 @@ def _split_indices(data: Dict, ratios: Dict[str, float]) -> Dict[str, np.ndarray
     }
 
 
+def _collate_shared_adj(batch):
+    """Collate that keeps the adjacency matrix as one (N, N) tensor.
+
+    `FDIADataset.__getitem__` returns the whole topology for every sample because
+    it is the same object each time, not a per-sample feature. The default collate
+    stacks those copies into (B, N, N): at 300 buses and batch 512 that is 184 MB
+    per batch, and pinning it for the GPU fails with cudaErrorAlreadyMapped before
+    any model sees it. Keeping one copy is exact -- every stacked copy was the same
+    matrix -- and `GNNDetector.forward` already accepts either shape.
+
+    Models that do not read `adj` are unaffected: it stays in the batch, 360 KB.
+    """
+    out = {}
+    for key in batch[0]:
+        values = [item[key] for item in batch]
+        out[key] = values[0] if key == "adj" else torch.stack(values)
+    return out
+
+
 def build_loaders(data: Dict,
                   batch_size: int = 4096,
                   num_workers: int = 0,
@@ -247,6 +266,7 @@ def build_loaders(data: Dict,
             drop_last=(name == "train" and drop_last_train),
             pin_memory=torch.cuda.is_available(),
             generator=generator,
+            collate_fn=_collate_shared_adj,
         )
     loaders["_stats"] = stats  # type: ignore[assignment]
     return loaders

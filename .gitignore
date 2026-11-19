@@ -185,6 +185,11 @@
 # Produced by code/analysis/fix001_sensitivity_stats.py (tracked by the *.py rule), deterministically.
 !/Rec-AD/code/results/fix001_sensitivity_ieee118.json
 
+# TT-vs-dense ablation on IEEE-57 (2026-11-19). The TT arm is ~100x slower to fit
+# than the dense arm on this system, so only the two cells the comparison reads were run.
+!/Rec-AD/code/results_tt_ablation/tt57_dense_vs_tt_seeds12.json
+!/Rec-AD/code/results_tt_ablation/ablation_ieee57_fix001_local_tt57.partial.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
