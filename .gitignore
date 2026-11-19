@@ -208,6 +208,18 @@
 # and the figure itself does not show it, so they must not be published next to the paper.
 # See Rec-AD/code/figures/DO-NOT-USE.md.
 !/Rec-AD/code/figures/DO-NOT-USE.md
+
+# The four-system main table used by the manuscript (2026-11-19). Six result files,
+# named individually. Two of them are HISTORICAL runs from 2026-10-29 that predate
+# the shared-adjacency collate fix; MAIN-TABLE-PROVENANCE.md records which is which
+# and why their config block cannot be read as the effective configuration.
+!/Rec-AD/code/results_tsg001_pilot/baselines_ieee14_fix001_local_fix001full14.json
+!/Rec-AD/code/results_tsg001_pilot/baselines_ieee118_fix001_local_fix001_118_s0.json
+!/Rec-AD/code/results_fix001_pilot/baselines_ieee57_fix001_local_fix001_57_s0_probe.json
+!/Rec-AD/code/results_fix001_pilot/baselines_ieee57_fix001_local_fix001_57_s12.json
+!/Rec-AD/code/results_fix001_pilot/baselines_ieee118_fix001_local_fix001_armC_s12.json
+!/Rec-AD/code/results_fix001_pilot/baselines_ieee300_fix001_local_fix001_300_s012.json
+!/Rec-AD/code/results_fix001_pilot/MAIN-TABLE-PROVENANCE.md
 /Rec-AD/code/figures/fig1[1-7]_*
 
 # One-off helpers written while working. Not part of the artifact: each did a single job
