@@ -194,6 +194,11 @@
 # family at 3e-3, 1e-2 or 1e-1, and collapses to always-positive at 3e-2.
 !/Rec-AD/code/results_tt_ablation/recad_lr_probe_57.json
 
+# Gate 2 controls: a 512-row memorisation check (AUC 1.0000, so the training path fits)
+# and a six-cell preprocessing x budget sweep on the full data (all at chance).
+!/Rec-AD/code/results_tt_ablation/recad_overfit_check_57.json
+!/Rec-AD/code/results_tt_ablation/recad_dense_positive_control_57.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
