@@ -199,6 +199,10 @@
 !/Rec-AD/code/results_tt_ablation/recad_overfit_check_57.json
 !/Rec-AD/code/results_tt_ablation/recad_dense_positive_control_57.json
 
+# Gate 2C: 60 epochs at batch 512 with early stopping disabled (2,520 updates),
+# split into full / dense-only / sparse-only / linear arms, with a run manifest.
+!/Rec-AD/code/results_tt_ablation/recad_budget_test_57.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
