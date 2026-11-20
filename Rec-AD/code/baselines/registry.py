@@ -66,10 +66,16 @@ def build_detector(name: str,
                                           h_matrix=h)
     if key == "SVM":
         from baselines.ml import SVMDetector
-        return SVMDetector(spec, cfg, name="SVM")
+        h = None
+        if data is not None and "h_matrix" in data:
+            h = np.asarray(data["h_matrix"], dtype=np.float64)
+        return SVMDetector(spec, cfg, name="SVM", h_matrix=h)
     if key == "RF":
         from baselines.ml import RandomForestDetector
-        return RandomForestDetector(spec, cfg, name="RF")
+        h = None
+        if data is not None and "h_matrix" in data:
+            h = np.asarray(data["h_matrix"], dtype=np.float64)
+        return RandomForestDetector(spec, cfg, name="RF", h_matrix=h)
     if key == "Autoencoder":
         from baselines.autoencoder import AutoencoderDetector
         # Pass H so the residual input mode is available here too; without it the

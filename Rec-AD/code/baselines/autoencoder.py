@@ -117,6 +117,13 @@ class AutoencoderDetector(FlatFeatureDetector):
         if val_loader is not None:
             self._calibrate(val_loader, device)
         history["err_scale"] = self._err_scale
+        # R26 D1: this key was never written, and the reader's .get(key, 0) then made a
+        # missing count indistinguishable from a real zero. len(history["epochs"]) counts
+        # completed iterations, so an early break is reflected in the number.
+        history["n_epochs_run"] = len(history["epochs"])
+        # This loop selects on training loss, not validation. Recorded as it is rather than
+        # relabelled as a validation-selected epoch.
+        history["selection_rule"] = "min_train_loss"
         self._fitted = True
         return history
 

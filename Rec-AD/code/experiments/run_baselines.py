@@ -6,8 +6,9 @@ overhead), Reviewer 3 (comment 3: no demonstrated gap) and Reviewer 3
 (comment 6: CNNs and Transformers missing).
 
 Every model is trained and measured on the same data, splits and hardware, and
-is judged against the substation-node resource budget. The output is the
-deployability table that the revision's first contribution rests on.
+its footprint is measured against the substation-node resource budget. The
+table it prints is a footprint comparison, not evidence of a gap: the measured
+consumption is a few percent of the budget for every detector profiled here.
 
 Usage
 -----
@@ -60,6 +61,25 @@ from recad.common import (
     setup_logging,
     warn_if_unpublishable,
 )
+
+
+def _file_digest(path: str, chunk: int = 1 << 20) -> str:
+    """SHA-256 of a data file, or a marker if it cannot be read.
+
+    R26 D2 asks the record to carry a verifiable identifier of the data actually used. A path
+    alone is not one: the same path can hold different bytes after a regeneration, which is
+    exactly what happened between the old and repaired caches. Hashing is streamed so a 760 MB
+    contract does not have to be held in memory.
+    """
+    import hashlib
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(chunk), b""):
+                h.update(block)
+        return h.hexdigest()
+    except Exception as exc:  # unreadable is a fact to record, not to hide
+        return f"UNREADABLE: {type(exc).__name__}"
 
 
 def parse_args() -> argparse.Namespace:
@@ -221,6 +241,32 @@ def main() -> int:
             try:
                 model = build_detector(model_name, spec, cfg, data=data)
                 hist = model.fit(loaders["train"], loaders["val"], device=device)
+                # R28: serialise the per-epoch curve that `train.py` already builds and returns.
+                # Nothing here feeds back into training: `hist` is read after fit() has returned,
+                # so RNG consumption, batch order and optimiser state are untouched. The keys are
+                # written only if present, so detectors with a different history shape are not
+                # silently given fabricated curves.
+                _curve = {}
+                for _k in ("epochs", "train_loss", "val_loss", "val_auc",
+                           "val_auc_stealthy", "val_auc_by_family"):
+                    _v = hist.get(_k)
+                    if isinstance(_v, list) and _v:
+                        if _k == "val_auc_by_family":
+                            _curve[_k] = [dict(x) if isinstance(x, dict) else {} for x in _v]
+                        else:
+                            _curve[_k] = [float(x) if isinstance(x, (int, float)) else x for x in _v]
+                if _curve:
+                    _p = results_dir / f"{name}_curve_{model_name}_s{seed}.json"
+                    _p.write_text(json.dumps({
+                        "model": model_name, "seed": seed, "data": str(args.data),
+                        "batch_size": batch_size,
+                        "epochs_configured": int((cfg.get("train", {}) or {}).get("epochs", 20)),
+                        "early_stop_patience": int(
+                            (cfg.get("train", {}) or {}).get("early_stop_patience", 4)),
+                        "best_epoch": hist.get("best_epoch"),
+                        "selection_rule": "max pooled val AUC over all attack families",
+                        "curve": _curve,
+                    }, indent=2), encoding="utf-8")
             except torch.cuda.OutOfMemoryError:
                 log.warning("[%s] OOM during training at batch=%d; recording as "
                             "over-budget and continuing", model_name, batch_size)
@@ -260,7 +306,18 @@ def main() -> int:
                 "tier": tier_name,
                 "fit_seconds": fit_seconds,
                 "train_seconds": hist.get("train_seconds", float("nan")),
-                "n_epochs_run": hist.get("n_epochs_run", 0),
+                # R26 D1: a detector that never writes the key must not be recorded as zero.
+                # None marks "not recorded", which is a different fact from "ran zero epochs".
+                "n_epochs_run": hist.get("n_epochs_run", None),
+                # R26 D3: never read before, so every record said None. Absent stays None
+                # rather than defaulting to 0, because epoch 0 is a real epoch.
+                "best_epoch": hist.get("best_epoch", None),
+                "epoch_selection_rule": hist.get(
+                    "selection_rule",
+                    "max_val_auc" if "val_auc" in hist else "min_train_loss"),
+                "epochs_configured": int((cfg.get("train", {}) or {}).get("epochs", 20)),
+                "early_stop_patience": int(
+                    (cfg.get("train", {}) or {}).get("early_stop_patience", 4)),
                 "batch_size": batch_size,
                 "standardize": bool((cfg.get("data", {}) or {}).get("standardize", False)),
                 "target_fpr": thr_fpr,
@@ -311,14 +368,36 @@ def main() -> int:
         print()
         print(budget_table(profiles, tier_name=tier_name, budget=budget))
         print()
-        print("Report this table as the paper's lead result: it is the evidence")
-        print("that existing FDIA detectors do not fit a substation-node budget.")
+        print("This table reports what each detector consumes against the assumed budget.")
+        print("Read the headroom column, not the ordering: at these margins the budget")
+        print("does not separate the detectors, so it cannot be cited as a gap.")
 
     if skipped:
         print()
         print("Skipped:")
         for s in skipped:
             print(f"  - {s}")
+
+    # R26 D2: `cfg` was written raw, so the record's config block showed the default file's
+    # data path and tier while the run used --data and --tier. Fold the effective values in
+    # first. Logging only — nothing below reads these back during training or evaluation.
+    cfg.setdefault("data", {})["path"] = str(args.data)
+    cfg.setdefault("measure", {})["tier"] = tier_name
+    cfg["effective"] = {
+        "data": str(args.data),
+        "tier": tier_name,
+        "batch_size": batch_size,
+        "epochs": int((cfg.get("train", {}) or {}).get("epochs", 20)),
+        "early_stop_patience": int((cfg.get("train", {}) or {}).get("early_stop_patience", 4)),
+        "target_fpr": float(args.target_fpr) if args.target_fpr else None,
+        "standardize": bool((cfg.get("data", {}) or {}).get("standardize", False)),
+        "splits": {"train": 0, "val": 1, "test": 2},
+        "data_sha256": _file_digest(args.data),
+        "torch": getattr(__import__("torch"), "__version__", None),
+        "cuda_available": bool(__import__("torch").cuda.is_available()),
+        "device_name": (__import__("torch").cuda.get_device_name(0)
+                        if __import__("torch").cuda.is_available() else None),
+    }
 
     writer.write(extra={
         "config": cfg,

@@ -277,10 +277,38 @@ def _pandapower_network(case: str, seed: int = 0,
 
 def build_network(case: str, n_bus: Optional[int] = None,
                   allow_pandapower: bool = True, seed: int = 0) -> Network:
+    """Build the network for a case, refusing to guess.
+
+    An unknown case name used to fall through to a synthetic topology of the same bus count. The run looked
+    successful and the output looked like an IEEE case, which is the worst combination: a wrong result that a
+    reader has no reason to doubt. It is now an error.
+
+    Synthetic topology remains reachable, but only by asking for it with ``allow_pandapower=False``.
+    """
+    key = str(case).strip()
+
+    if allow_pandapower and key not in KNOWN_CASES:
+        raise SystemExit(
+            f"unknown case {case!r}. Known cases: {', '.join(sorted(KNOWN_CASES))}.\n"
+            f"Pass a plain number: --case 118, not --case {key}.\n"
+            f"If a synthetic topology is genuinely wanted, pass --no-pandapower."
+        )
+
     net = _pandapower_network(case, seed=seed) if allow_pandapower else None
+
+    if allow_pandapower and net is None:
+        raise SystemExit(
+            f"pandapower did not supply a network for case {case!r}, which is a known case.\n"
+            f"Refusing to substitute a synthetic topology: its branch count and measurement count differ from "
+            f"the real case, so results would not be comparable with previous runs on it.\n"
+            f"Check that pandapower is installed and its bundled cases load; or pass --no-pandapower to "
+            f"generate a synthetic topology deliberately."
+        )
+
     if net is not None:
         return net
-    size = n_bus or KNOWN_CASES.get(str(case), 118)
+
+    size = n_bus or KNOWN_CASES.get(key, 118)
     return _synth_network(size, seed=seed)
 
 
@@ -373,7 +401,8 @@ def make_attack_vectors(h: np.ndarray,
                         redist_frac: float = 0.10,
                         redist_bias_sigma: float = 0.30,
                         window: int = 1,
-                        stealthy_resample: bool = False) -> np.ndarray:
+                        stealthy_resample: bool = False,
+                        stealthy_ramp: bool = False, ramp_span: int = 0) -> np.ndarray:
     """Construct the injection for each sample according to the threat model.
 
     Returns an array shaped (n_samples, window, m): the injection applied at
@@ -431,7 +460,27 @@ def make_attack_vectors(h: np.ndarray,
     mask = attack_type == ATTACK_STEALTHY
     if mask.any():
         k = int(mask.sum())
-        if stealthy_resample:
+        if stealthy_ramp:
+            # Ramp control: same start index, same deviated snapshots and the same final
+            # magnitude as the step above, but reached by linear interpolation. Each per-step
+            # increment is 1/(window-t0) of the total, comparable to the benign random-walk
+            # step, so no snapshot is inconsistent with the dynamics. This isolates the
+            # discontinuity from every other difference between step and resample.
+            c = rng.normal(0.0, 1.0, size=(k, n_state))
+            base = normalise(np.broadcast_to((c @ h.T)[:, None, :], (k, window, m)).copy())
+            if window > 1:
+                if ramp_span > 0:
+                    span_val = int(np.clip(ramp_span, 1, window - 1))
+                    t0 = np.full(k, window - span_val, dtype=np.int64)
+                    span = np.full((k, 1), span_val, dtype=np.int64)
+                else:
+                    t0 = rng.integers(1, window, size=k)
+                    span = np.maximum(window - t0, 1)[:, None]
+                frac = np.clip((np.arange(window)[None, :] - t0[:, None] + 1) / span, 0.0, 1.0)
+                base = base * frac[:, :, None]
+                base = normalise(base)
+            a[mask] = base
+        elif stealthy_resample:
             # Control condition: a fresh c at every timestep. The apparent state
             # drifts rather than jumping, so the temporal signature that the step
             # condition provides is absent by construction. Same normalisation as
@@ -492,7 +541,8 @@ def encode_categorical(z: np.ndarray,
                        n_time_windows: int,
                        n_bins: int,
                        rng: np.random.Generator,
-                       n_bin_cross: int = 4) -> Tuple[np.ndarray, List[int]]:
+                       n_bin_cross: int = 4,
+    train_mask: Optional[np.ndarray] = None) -> Tuple[np.ndarray, List[int]]:
     """Build the crossing categorical features, and report their cardinalities.
 
     Columns produced (in order):
@@ -529,8 +579,15 @@ def encode_categorical(z: np.ndarray,
     bins: List[np.ndarray] = []
     for j in range(k):
         values = z[:, j]
-        edges = np.quantile(values, np.linspace(0, 1, n_bins + 1)[1:-1])
+        # Fit the edges on training rows only. Fitting them over every row would let the
+        # evaluation split influence a preprocessing parameter, which is transductive and
+        # is the defect M1 of the review identifies.
+        fit_rows = values if train_mask is None else values[train_mask]
+        edges = np.quantile(fit_rows, np.linspace(0, 1, n_bins + 1)[1:-1])
         b = np.digitize(values, edges).astype(np.int64)
+        # A value outside the training range must land in a real bin rather than at
+        # index n_bins, which no embedding row covers.
+        b = np.clip(b, 0, n_bins - 1)
         bins.append(b)
         cols.append(b)
 
@@ -543,6 +600,34 @@ def encode_categorical(z: np.ndarray,
     sparse = np.stack(cols, axis=1).astype(np.int64)
     cardinalities = [n_time_windows, m, n_bus] + [n_bins] * k + [n_bins ** k]
     return sparse, cardinalities
+
+
+def refit_bins_in_place(sparse: np.ndarray, z: np.ndarray, split: np.ndarray,
+                        n_bins: int, n_bin_cross: int) -> None:
+    """Recompute the quantile bin columns from training-row edges, overwriting them in place.
+
+    `encode_categorical` fits each edge as a quantile over every row, because it runs before the split
+    exists. Correcting it there would perturb the draw order and change the split; correcting it here
+    changes only the bin columns.
+    """
+    train = split == SPLIT_TRAIN
+    n, m = z.shape
+    k = max(1, min(n_bin_cross, m))
+    bins = []
+    for j in range(k):
+        values = z[:, j]
+        fit_rows = values[train] if train.any() else values
+        edges = np.quantile(fit_rows, np.linspace(0, 1, n_bins + 1)[1:-1])
+        b = np.digitize(values, edges).astype(np.int64)
+        # a value outside the training range must land in a real bin, not at index n_bins
+        b = np.clip(b, 0, n_bins - 1)
+        bins.append(b)
+        sparse[:, 3 + j] = b
+    if bins:
+        cross = np.zeros(n, dtype=np.int64)
+        for b in bins:
+            cross = cross * n_bins + b
+        sparse[:, 3 + k] = cross
 
 
 def sparse_column_names(n_bin_cross: int) -> List[str]:
@@ -588,6 +673,7 @@ def generate(case: str,
              redist_frac: float = 0.10,
              redist_bias_sigma: float = 1.2,
              stealthy_resample: bool = False,
+             stealthy_ramp: bool = False, ramp_span: int = 0,
              benign_fraction: float = 0.5,
              n_time_windows: int = 256,
              n_bins: int = 32,
@@ -627,6 +713,7 @@ def generate(case: str,
                                     redist_frac=redist_frac,
                                     redist_bias_sigma=redist_bias_sigma,
                                     stealthy_resample=stealthy_resample,
+        stealthy_ramp=stealthy_ramp, ramp_span=ramp_span,
                                     window=window)
     window_arr = window_arr + injection
     # `dense` stays the CURRENT snapshot so every existing single-snapshot
@@ -645,6 +732,12 @@ def generate(case: str,
     split[idx[n_train:n_train + n_val]] = SPLIT_VAL
     split[idx[n_train + n_val:]] = SPLIT_TEST
 
+    # Second pass: refit the quantile bin columns on training rows only and overwrite them.
+    # The first pass above is deliberately left as it was, so the split and the categorical
+    # columns come from exactly the draws they always did and no existing result is invalidated.
+    # Only the bin block changes, which is the transductive step the review identifies.
+    refit_bins_in_place(sparse, z, split, n_bins, n_bin_cross)
+
     meta = {
         "contract_version": CONTRACT_VERSION,
         "topology": net.name,
@@ -658,6 +751,8 @@ def generate(case: str,
         "redist_frac": redist_frac,
         "redist_bias_sigma": redist_bias_sigma,
         "stealthy_resample": bool(stealthy_resample),
+        "stealthy_ramp": bool(stealthy_ramp),
+        "ramp_span": int(ramp_span),
         "attack_model": ("random outside col(H); stealthy a=Hc per-timestep resampled; "
                          if stealthy_resample else
                          "random outside col(H); stealthy a=Hc; ") +
@@ -757,6 +852,12 @@ def parse_args() -> argparse.Namespace:
                    help="per-step, per-state-dimension std of the random walk. "
                         "Controls how fast the true state is allowed to move; "
                         "the stealthy step must exceed it to be visible")
+    p.add_argument("--ramp-span", type=int, default=0, help="rise time in snapshots; 0 randomises")
+    p.add_argument("--stealthy-ramp", action="store_true",
+                   help="control condition: ramp the stealthy injection linearly from t0 to the "
+                        "last snapshot instead of stepping. Same start, same deviated snapshots, "
+                        "same final magnitude; no discontinuity. Isolates whether the temporal "
+                        "channel needs the step.")
     p.add_argument("--stealthy-resample", action="store_true",
                    help="control condition: draw c independently at every timestep "
                         "instead of holding it constant after the step. The attack stays "
@@ -804,6 +905,7 @@ def main() -> int:
         n_time_windows=args.time_buckets,
         window=args.window, state_step_sigma=args.state_step_sigma,
         stealthy_resample=args.stealthy_resample,
+        stealthy_ramp=args.stealthy_ramp, ramp_span=args.ramp_span,
         embedding_dim=args.embedding_dim, seed=args.seed,
         allow_pandapower=not args.no_pandapower,
     )

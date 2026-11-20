@@ -93,10 +93,16 @@ def run_training_loop(model: DetectorBase,
         history["train_loss"].append(train_loss)
 
         val_loss, val_auc = float("nan"), float("nan")
+        val_auc_fam: Dict[str, float] = {}
         if val_loader is not None:
-            val_loss, val_auc = _validate(model, val_loader, device, pw)
+            val_loss, val_auc, val_auc_fam = _validate(model, val_loader, device, pw)
             history["val_loss"].append(val_loss)
             history["val_auc"].append(val_auc)
+            # R31: diagnostic only. The selection rule two lines below is untouched and still
+            # reads the pooled `val_auc`, so none of these values can influence the checkpoint.
+            history.setdefault("val_auc_by_family", []).append(dict(val_auc_fam))
+            history.setdefault("val_auc_stealthy", []).append(
+                float(val_auc_fam.get("stealthy", float("nan"))))
 
         score = val_auc if not np.isnan(val_auc) else -train_loss
         if score > best_score + 1e-6:
@@ -125,7 +131,7 @@ def _validate(model: DetectorBase, loader, device, pos_weight=None):
     from evaluate import compute_metrics
 
     model.eval()
-    logits_all, labels_all = [], []
+    logits_all, labels_all, at_all = [], [], []
     total, n_batches = 0.0, 0
     for batch in loader:
         batch = _to_device(
@@ -141,12 +147,35 @@ def _validate(model: DetectorBase, loader, device, pos_weight=None):
         n_batches += 1
         logits_all.append(logits.detach().cpu().numpy())
         labels_all.append(target.detach().cpu().numpy())
+        # R29: the attack-type column ships with every batch (dataset.py L67), so reading it
+        # costs a copy and nothing else. No extra forward pass, no RNG, no gradient.
+        if "attack_type" in batch:
+            at_all.append(batch["attack_type"].detach().cpu().numpy())
 
     if not logits_all:
-        return float("nan"), float("nan")
+        return float("nan"), float("nan"), float("nan")
 
     logits = np.concatenate(logits_all)
     labels = np.concatenate(labels_all)
     scores = 1.0 / (1.0 + np.exp(-logits))
     metrics = compute_metrics(labels.astype(int), scores)
-    return total / max(n_batches, 1), float(metrics.get("auc", float("nan")))
+    pooled = float(metrics.get("auc", float("nan")))
+
+    # R31: all three families, each scored against the SAME normal set and excluding the other
+    # two families. This mirrors evaluate.per_attack_type_metrics exactly and replaces the
+    # stealthy-only block from R29. Diagnostic only — the dict is never read by the selection
+    # rule, which stays on `pooled`.
+    auc_fam: Dict[str, float] = {}
+    if at_all:
+        at = np.concatenate(at_all)
+        from sklearn.metrics import roc_auc_score
+        for _name, _code in (("random", 1), ("stealthy", 2), ("load_redist", 3)):
+            _keep = (at == 0) | (at == _code)
+            _is = (at[_keep] == _code).astype(int)
+            if _keep.any() and 0 < int(_is.sum()) < int(len(_is)):
+                try:
+                    auc_fam[_name] = float(roc_auc_score(_is, scores[_keep]))
+                except Exception:
+                    auc_fam[_name] = float("nan")
+
+    return total / max(n_batches, 1), pooled, auc_fam

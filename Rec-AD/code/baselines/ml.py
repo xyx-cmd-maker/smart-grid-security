@@ -27,19 +27,36 @@ class _SklearnDetectorBase(DetectorBase):
     needs_node_feat = False
     needs_adj = False
 
-    def __init__(self, spec: DataSpec, cfg: Dict, name: str) -> None:
+    def __init__(self, spec: DataSpec, cfg: Dict, name: str,
+                 h_matrix=None, **kwargs) -> None:
         super().__init__(spec, cfg, name)
         self.estimator = None
         self.register_buffer("_dummy", torch.zeros(1))
+        # Optional residual input, same convention as _common.py. Raw magnitudes stay the default so
+        # every existing result is reproduced unchanged. Without the residual these two readers are
+        # the only ones consuming the untransformed vector, where the injection is far below the
+        # per-channel spread they are reading against.
+        self.input_mode = str(
+            (cfg.get("baselines", {}) or {}).get("input_mode", "raw") or "raw").lower()
+        self._proj = None
+        if self.input_mode == "residual":
+            if h_matrix is None:
+                raise ValueError(
+                    f"{name}: input_mode='residual' requested but no h_matrix reached the "
+                    f"constructor; the runner supplies it through build_detector(..., data=...)")
+            q, r = np.linalg.qr(np.asarray(h_matrix, dtype=np.float64))
+            keep = np.abs(np.diag(r)) > 1e-10
+            self._proj = q[:, keep]          # orthonormal basis of col(H)
 
     # -- data --------------------------------------------------------------
 
-    @staticmethod
-    def _matrix(loader) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def _matrix(self, loader) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         xs, ys, ats = [], [], []
         for batch in loader:
             dense = batch["dense"].cpu().numpy().astype(np.float64)
             sparse = batch["sparse"].cpu().numpy().astype(np.float64)
+            if self._proj is not None:
+                dense = dense - (dense @ self._proj) @ self._proj.T
             xs.append(np.concatenate([dense, sparse], axis=1))
             ys.append(batch["label"].cpu().numpy())
             ats.append(batch["attack_type"].cpu().numpy())
@@ -143,8 +160,9 @@ class _SklearnDetectorBase(DetectorBase):
 class SVMDetector(_SklearnDetectorBase):
     """RBF-kernel support vector machine."""
 
-    def __init__(self, spec: DataSpec, cfg: Dict, name: str = "SVM") -> None:
-        super().__init__(spec, cfg, name)
+    def __init__(self, spec: DataSpec, cfg: Dict, name: str = "SVM",
+                 h_matrix=None, **kwargs) -> None:
+        super().__init__(spec, cfg, name, h_matrix=h_matrix)
         bcfg = (cfg.get("baselines", {}) or {}).get("svm", {}) or {}
         self.kernel = bcfg.get("kernel", "rbf")
         self.C = float(bcfg.get("C", 1.0))
@@ -176,8 +194,9 @@ class SVMDetector(_SklearnDetectorBase):
 class RandomForestDetector(_SklearnDetectorBase):
     """Random forest over the raw dense + categorical feature vector."""
 
-    def __init__(self, spec: DataSpec, cfg: Dict, name: str = "RF") -> None:
-        super().__init__(spec, cfg, name)
+    def __init__(self, spec: DataSpec, cfg: Dict, name: str = "RF",
+                 h_matrix=None, **kwargs) -> None:
+        super().__init__(spec, cfg, name, h_matrix=h_matrix)
         bcfg = (cfg.get("baselines", {}) or {}).get("rf", {}) or {}
         self.n_estimators = int(bcfg.get("n_estimators", 300))
         self.max_depth = bcfg.get("max_depth")
