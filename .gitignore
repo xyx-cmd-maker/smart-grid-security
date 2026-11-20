@@ -207,6 +207,12 @@
 # per arm, and family AUCs computed as normal-vs-family.
 !/Rec-AD/code/results_tt_ablation/recad_budget_test_v2_57.json
 
+# Sparse column ablation over ten arms. Memorisation follows bin_cross, not the random
+# id columns: dropping the random ids leaves train AUC at 0.9975. Per-sample
+# scores ship beside it so any AUC in the JSON can be recomputed.
+!/Rec-AD/code/results_tt_ablation/recad_sparse_ablation_57.json
+!/Rec-AD/code/results_tt_ablation/recad_sparse_ablation_57_scores.npz
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
