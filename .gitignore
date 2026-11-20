@@ -203,6 +203,10 @@
 # split into full / dense-only / sparse-only / linear arms, with a run manifest.
 !/Rec-AD/code/results_tt_ablation/recad_budget_test_57.json
 
+# Corrected budget test: best and final checkpoints reported separately, loaders rebuilt
+# per arm, and family AUCs computed as normal-vs-family.
+!/Rec-AD/code/results_tt_ablation/recad_budget_test_v2_57.json
+
 # Virtual environments: several GB of CUDA runtime.
 **/.venv*/
 **/__pycache__/
