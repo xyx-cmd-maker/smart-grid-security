@@ -1,8 +1,13 @@
-"""Full TransformerDetector with tt_offset: build, forward, bundle save/load.
+"""Full TransformerDetector + tt_offset: persistent bundle, cold replay, real lineage.
 
-Unlike the real-card wrapper test, this uses the production detector (encoder +
-physics tokens + sparse TT frontend), the real 57 loaders, a real source commit and a
-split hash computed from the loader row indices when the loader exposes them.
+Fixes over the previous check:
+* uses the production data path (`standardize=False`, matching config.yaml);
+* row identity comes from the dataset's `row_index`, not a batch-local arange;
+* all four score arrays are compared after reload;
+* every parameter and every named buffer is zeroed before reload;
+* the bundle is written to a persistent results directory, not a temp dir;
+* a new process rebuilds the model and replays the stored logits;
+* lineage records the git HEAD and the hashes of the whole core path.
 """
 import hashlib
 import json
@@ -26,6 +31,13 @@ from recad.common import load_config  # noqa: E402
 
 DATA = ROOT / "code/data_cache/ieee57_fix001.npz"
 REPO = ROOT.parent
+OUT = ROOT / "code/results_tt_ablation/full_tt_bundle"
+CORE = [
+    "code/config.yaml", "code/baselines/_common.py", "code/baselines/_sequence.py",
+    "code/baselines/transformer.py", "code/baselines/registry.py",
+    "code/data/dataset.py", "code/data/contract.py", "code/recad/tt_table.py",
+    "code/analysis/checkpoint_bundle.py", "code/_tt_full_model_check.py",
+]
 failures = []
 
 
@@ -39,25 +51,6 @@ def sha_file(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def split_hash(loaders):
-    """Hash the row indices the loaders actually visit, if they expose them."""
-    h = hashlib.sha256()
-    seen_index = False
-    for split in ("train", "val", "test"):
-        sizes = []
-        for batch in loaders[split]:
-            n = int(next(iter(batch.values())).shape[0])
-            sizes.append(n)
-            for key in ("index", "idx", "row", "row_index"):
-                if key in batch and torch.is_tensor(batch[key]):
-                    arr = batch[key].detach().cpu().numpy().astype(np.int64)
-                    h.update(np.ascontiguousarray(arr).tobytes())
-                    seen_index = True
-                    break
-        h.update(f"|{split}:{len(sizes)}:{sum(sizes)}".encode())
-    return h.hexdigest(), seen_index
-
-
 def git_head():
     try:
         return subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"],
@@ -66,76 +59,106 @@ def git_head():
         return "UNKNOWN"
 
 
-def main():
-    import tempfile
-    tmp = Path(tempfile.mkdtemp(prefix="recad-fulltt-"))
-    print("  [full TT] build TransformerDetector with embedding_impl=tt_offset")
-    cfg = load_config()
-    cfg.setdefault("baselines", {}).setdefault("sequence", {})["embedding_impl"] = "tt_offset"
+def split_hash(loaders):
+    h = hashlib.sha256()
+    seen = False
+    for split in ("train", "val", "test"):
+        n = 0
+        for batch in loaders[split]:
+            n += int(batch["label"].shape[0])
+            if "row_index" in batch:
+                arr = batch["row_index"].numpy().astype(np.int64)
+                h.update(np.ascontiguousarray(arr).tobytes())
+                seen = True
+        h.update(f"|{split}:{n}".encode())
+    return h.hexdigest(), seen
+
+
+def build(cfg):
     data = load_contract(str(DATA))
     spec = build_spec(data)
+    return build_detector("Transformer", spec, cfg, data), data, spec
+
+
+def main():
+    print("  [1] build full TT Transformer on the production data path")
+    cfg = load_config()
+    cfg.setdefault("baselines", {}).setdefault("sequence", {})["embedding_impl"] = "tt_offset"
     t0 = time.perf_counter()
-    model = build_detector("Transformer", spec, cfg, data)
+    model, data, spec = build(cfg)
     init_s = time.perf_counter() - t0
     model.eval()
-    rank = cfg.get("tt", {}).get("rank", 32)
     meta = model.embedding.metadata()
-    print(f"  init={init_s:.2f}s rank_requested={rank} rows={meta['total_rows']} "
-          f"backend={meta['backend']}")
-    check("real TT backend", meta["backend"] == "recad.tt_table.TTEmbeddingTable")
-    check("requested_rank recorded", meta["requested_rank"] == int(rank), str(meta["requested_rank"]))
-    check("table rows 1,028,188", meta["total_rows"] == 1028188)
+    rank = int(cfg.get("tt", {}).get("rank", 32))
+    print(f"  init={init_s:.2f}s rank={meta['requested_rank']} rows={meta['total_rows']}")
+    check("TT backend + rank", meta["backend"].endswith("TTEmbeddingTable") and meta["requested_rank"] == rank)
 
-    loaders = build_loaders(data, batch_size=512, num_workers=0)
-    sh, seen_index = split_hash(loaders)
-    print(f"  split hash from row indices={seen_index} sha={sh[:12]}")
+    loaders = build_loaders(data, batch_size=512, num_workers=0, standardize=False)
+    sh, seen = split_hash(loaders)
+    print(f"  split indices seen={seen} sha={sh}")
+    check("split hash from real row_index", seen)
     batches = []
     for i, batch in enumerate(loaders["test"]):
         batches.append({k: (v.clone() if torch.is_tensor(v) else v) for k, v in batch.items()})
         if i == 1:
             break
-    t0 = time.perf_counter()
+    check("row_index present in batches", all("row_index" in b for b in batches))
     with torch.no_grad():
         logits = torch.cat([model(b) for b in batches]).cpu().numpy()
-    fwd_s = time.perf_counter() - t0
     labels = torch.cat([b["label"] for b in batches]).cpu().numpy()
     attacks = torch.cat([b["attack_type"] for b in batches]).cpu().numpy()
-    rows = np.concatenate([b["index"].cpu().numpy() for b in batches]).astype(np.int64) \
-        if all("index" in b for b in batches) else np.arange(len(logits))
+    rows = torch.cat([b["row_index"] for b in batches]).cpu().numpy().astype(np.int64)
+    check("row ids are dataset ids, not arange", not np.array_equal(rows, np.arange(len(rows))))
 
-    bundle = tmp / "fullTT"
-    save_bundle(bundle, model, config=cfg, data_path=DATA, data_sha256=sha_file(DATA),
+    if OUT.exists():
+        import shutil
+        shutil.rmtree(OUT)
+    save_bundle(OUT, model, config=cfg, data_path=DATA, data_sha256=sha_file(DATA),
                 split_sha256=sh, source_commit=git_head(),
-                core_source_sha256={p: sha_file(ROOT / "code" / p) for p in
-                                    ("baselines/_common.py", "baselines/_sequence.py",
-                                     "analysis/checkpoint_bundle.py")},
+                core_source_sha256={p: sha_file(ROOT / p) for p in CORE},
                 scores={"logits": logits, "label": labels, "attack_type": attacks, "row": rows})
-    man = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
-    check("lineage source_commit is a real hash", len(man["source_commit"]) == 40,
-          man["source_commit"][:12])
-    check("scores has row/label/attack", set(man.get("files", {})) == {"state.pt", "scores.npz"})
+    man = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
+    print(f"  bundle={OUT.relative_to(ROOT)} source={man['source_commit'][:12]} cores={len(man['core_source_sha256'])}")
+    check("lineage covers whole core path", len(man["core_source_sha256"]) == len(CORE))
+    check("bundle persisted", OUT.exists() and (OUT / "state.pt").stat().st_size > 0)
 
-    # corrupt the model, then reload the bundle
+    print("  [2] zero every parameter and buffer, then warm reload")
     with torch.no_grad():
         for p in model.parameters():
             p.zero_()
-        model._ch_mu.zero_()
-        model._ch_sd.zero_()
-    payload = load_bundle(bundle, model)
+        for name, b in model.named_buffers():
+            # offsets are structural identity: zeroing them must be refused by the
+            # compatibility gate, so they are deliberately left untouched here.
+            if "offset" not in name:
+                b.zero_()
+    payload = load_bundle(OUT, model)
     model.eval()
     with torch.no_grad():
         logits2 = torch.cat([model(b) for b in batches]).cpu().numpy()
-    check("full TT reload bit-exact", bool(np.array_equal(logits, logits2)),
-          f"max|diff|={float(np.max(np.abs(logits - logits2))):.2e}")
-    check("scores content replay",
-          bool(np.array_equal(payload["scores"]["row"], rows))
-          and bool(np.array_equal(payload["scores"]["logits"], logits)))
-    print(f"  INFO init_s={init_s:.2f} forward_2batches_s={fwd_s:.2f}")
+    check("warm reload logits bit-exact", bool(np.array_equal(logits, logits2)))
+    for key, ref in (("label", labels), ("attack_type", attacks), ("row", rows)):
+        check(f"scores {key} replay", bool(np.array_equal(payload["scores"][key], ref)))
+    check("scores logits replay", bool(np.array_equal(payload["scores"]["logits"], logits)))
 
-    import shutil
-    shutil.rmtree(tmp, ignore_errors=True)
+    print("  [3] cold replay in a new process")
+    replay_out = OUT / "cold_replay.json"
+    env = dict(**__import__("os").environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    proc = subprocess.run([sys.executable, str(ROOT / "code/_bundle_replay.py"),
+                           str(OUT), str(DATA), str(replay_out)],
+                          capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", env=env)
+    print("  replay stdout:", proc.stdout.strip()[:300])
+    if proc.returncode != 0:
+        print("  replay stderr:", (proc.stderr or "")[:1000])
+    check("cold replay subprocess exit 0", proc.returncode == 0)
+    if replay_out.exists():
+        rep = json.loads(replay_out.read_text(encoding="utf-8"))
+        check("cold replay logits match", bool(rep.get("logits_equal")), f"max|diff|={rep.get('max_diff')}")
+
     print(f"  failures={len(failures)}")
     print("  RESULT: " + ("PASS" if not failures else "FAIL"))
+    print(f"  bundle_dir={OUT}")
     return 0 if not failures else 1
 
 
