@@ -196,7 +196,15 @@ def evaluate_detector(model,
     row: Dict[str, Any] = {"threshold_strategy": threshold_strategy}
     row.update({f"val_{k}": v for k, v in
                 compute_metrics(y_val, scores_val, thr).items()})
-    row.update(compute_metrics(y_test, scores_test, thr))
+    # The pooled test metrics include `tpr_at_fpr_1pct`, whose threshold is chosen on
+    # the test negatives themselves. It is kept, but renamed so it cannot be read as a
+    # confirmatory operating point (audit 35 CRITICAL-3).
+    _test_metrics = compute_metrics(y_test, scores_test, thr)
+    if "tpr_at_fpr_1pct" in _test_metrics:
+        row["tpr_at_fpr_1pct_test_posthoc_only"] = _test_metrics.pop("tpr_at_fpr_1pct")
+        row["tpr_at_fpr_1pct_status"] = (
+            "test-derived; post-hoc only; not for confirmatory tables")
+    row.update(_test_metrics)
     row.update(per_attack_type_metrics(y_test, scores_test, at_test, thr))
 
     # Per-family AUROC, computed once because AUROC is threshold-free.
@@ -239,12 +247,26 @@ def evaluate_detector(model,
     # stays as the calibrated-operating-point number, `detect_rate_*_at_fpr1pct` is the
     # common-operating-point one. AGENTS.md 4.8: name the frame of reference or the
     # comparison is invalid.
-    benign_test = scores_test[at_test == ATTACK_NORMAL] if at_test is not None else None
-    if benign_test is not None and benign_test.size > 0:
-        thr_common = float(np.quantile(benign_test, 0.99))
+    # The common operating point must be chosen on VALIDATION benign scores. Choosing
+    # it on test benign would fit the threshold to the evaluation set (test-set
+    # leakage, flagged in audit 34 CRITICAL-2). Test benign is now only used to REPORT
+    # the realised FPR at this validation-selected threshold.
+    benign_val = scores_val[at_val == ATTACK_NORMAL] if at_val is not None else None
+    if benign_val is not None and benign_val.size > 0:
+        thr_common = float(np.quantile(benign_val, 0.99))
         row["threshold_at_fpr1pct"] = thr_common
+        row["threshold_at_fpr1pct_source"] = "validation_benign"
+        row["threshold_at_fpr1pct_n"] = int(benign_val.size)
         row.update(per_attack_type_metrics(y_test, scores_test, at_test,
                                            thr_common, prefix="unified"))
+        if at_test is not None:
+            benign_test = scores_test[at_test == ATTACK_NORMAL]
+            row["threshold_test_benign_posthoc"] = (
+                float(np.quantile(benign_test, 0.99)) if benign_test.size else float("nan")
+            )
+            row["unified_status"] = (
+                "threshold from validation_benign; test benign reports realised FPR only"
+            )
 
     row.update(model.extra_metrics(y_test, scores_test, at_test))
     row["normalise_features"] = bool(getattr(model, "normalise_features", False))

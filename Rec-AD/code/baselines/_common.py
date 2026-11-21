@@ -197,3 +197,73 @@ def make_mlp(in_dim: int,
         prev = h
     layers.append(nn.Linear(prev, out_dim))
     return nn.Sequential(*layers)
+
+class ColumnOffsetFrontend(nn.Module):
+    """One global embedding bag fed by offset-shifted column ids.
+
+    ``SparseEmbeddingFrontend`` gives every column its own table, so ``sparse[:, i]``
+    is a local id. A single global bag needs ``global_id = local_id + offset_i``; without
+    the offsets two different columns would alias onto the same rows. This class applies
+    that mapping and is the only production entry point for the TT arm of the pair
+    experiment (see ``baselines/_sequence.py``).
+    """
+
+    def __init__(self, cardinalities, dim: int, impl: str = "dense", rank: int = 32,
+                 init_std: float = 0.02) -> None:
+        super().__init__()
+        cards = [int(c) for c in cardinalities]
+        if not cards or any(c <= 0 for c in cards):
+            raise ValueError(f"cardinalities must be positive, got {cards}")
+        self.cards = cards
+        self.dim = int(dim)
+        self.total_rows = int(sum(cards))
+        self.impl = impl
+        offsets, running = [], 0
+        for c in cards:
+            offsets.append(running)
+            running += c
+        self.register_buffer("offsets", torch.tensor(offsets, dtype=torch.long))
+        if impl == "dense":
+            self.bag = nn.EmbeddingBag(self.total_rows, self.dim, mode="mean")
+            nn.init.normal_(self.bag.weight, mean=0.0, std=init_std)
+        elif impl == "tt":
+            from recad.tt_table import TTEmbeddingBag
+            self.bag = TTEmbeddingBag(num_rows=self.total_rows, dim=self.dim,
+                                      rank=rank, mode="mean")
+        else:
+            raise ValueError(f"impl must be 'dense' or 'tt', got {impl!r}")
+
+    def global_ids(self, sparse: torch.Tensor) -> torch.Tensor:
+        if sparse.dim() != 2:
+            raise ValueError(f"sparse must be (B, S), got {tuple(sparse.shape)}")
+        if sparse.shape[1] != len(self.cards):
+            raise ValueError(f"expected {len(self.cards)} sparse columns, got {sparse.shape[1]}")
+        if sparse.is_floating_point() or sparse.dtype == torch.bool:
+            raise TypeError("sparse ids must be integer (not float/bool)")
+        if int(sparse.min()) < 0:
+            raise ValueError("sparse ids must be non-negative")
+        limits = torch.tensor(self.cards, dtype=sparse.dtype, device=sparse.device)
+        if bool((sparse >= limits).any()):
+            raise ValueError("sparse id outside its column's cardinality")
+        return sparse + self.offsets.to(sparse.device)
+
+    def forward(self, sparse: torch.Tensor) -> torch.Tensor:
+        if sparse.shape[0] == 0:
+            return torch.zeros((0, self.dim), dtype=torch.float32, device=sparse.device)
+        return self.bag(self.global_ids(sparse))
+
+    # -- introspection -------------------------------------------------------
+    def embedding_rows(self) -> int:
+        return int(self.total_rows)
+
+    def embedding_bytes(self) -> int:
+        if self.impl == "tt":
+            return int(self.bag.footprint_bytes())
+        return int(self.bag.weight.numel() * self.bag.weight.element_size())
+
+    def footprint_bytes(self) -> int:
+        return int(self.embedding_bytes())
+
+    def compression_ratio(self) -> float:
+        dense = self.total_rows * self.dim * 4
+        return float(dense / max(1, self.embedding_bytes()))

@@ -23,7 +23,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from baselines._common import SparseEmbeddingFrontend, resolve_emb_dim
+from baselines._common import ColumnOffsetFrontend, SparseEmbeddingFrontend, resolve_emb_dim
 from recad.detector import DataSpec, DetectorBase
 
 
@@ -132,7 +132,18 @@ class SequenceDetectorBase(DetectorBase):
         self.register_buffer("_ch_mu", torch.zeros(0), persistent=False)
         self.register_buffer("_ch_sd", torch.ones(0), persistent=False)
 
-        self.embedding = SparseEmbeddingFrontend(spec.sparse_cardinalities, emb_dim)
+        # The TT/no-TT pair selects its frontend here. Default stays the per-column
+        # dense table, i.e. the original Transformer, so nothing changes unless asked.
+        seq_cfg = ((cfg.get("baselines", {}) or {}).get("sequence", {}) or {})
+        impl = str(seq_cfg.get("embedding_impl", "per_column_dense"))
+        if impl == "tt_offset":
+            self.embedding = ColumnOffsetFrontend(
+                spec.sparse_cardinalities, emb_dim, impl="tt",
+                rank=int((cfg.get("tt", {}) or {}).get("rank", 32)))
+        elif impl == "dense_offset":
+            self.embedding = ColumnOffsetFrontend(spec.sparse_cardinalities, emb_dim, impl="dense")
+        else:
+            self.embedding = SparseEmbeddingFrontend(spec.sparse_cardinalities, emb_dim)
         self.emb_dim = emb_dim
         self.hidden = hidden
         # Tokens are projected to `hidden` first, so every encoder works on
