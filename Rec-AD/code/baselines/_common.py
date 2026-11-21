@@ -89,12 +89,13 @@ class SparseEmbeddingFrontend(nn.Module):
             raise ValueError("checkpoint metadata missing; refusing to load")
         mine = self.metadata()
         for key in ("schema_version", "impl", "cards", "cards_hash", "dim",
-                    "total_rows", "pooling", "init_mode", "backend"):
+                    "total_rows", "offset_hash", "pooling", "init_mode",
+                    "requested_rank", "backend", "actual_ranks", "padded_rows",
+                    "reuse", "factor_shape"):
             if key not in meta or meta[key] != mine[key]:
                 raise ValueError(
                     f"checkpoint incompatible: {key} {meta.get(key)!r} != current {mine[key]!r}"
                 )
-
 
 
 
@@ -325,6 +326,7 @@ class ColumnOffsetFrontend(nn.Module):
         if self.impl == "tt":
             t = self.bag.table
             meta["backend"] = "recad.tt_table.TTEmbeddingTable"
+            meta["requested_rank"] = int(self.rank)
             meta["init_mode"] = str(getattr(t, "init_mode", "unknown"))
             meta["padded_rows"] = int(getattr(t, "padded_rows", 0) or 0)
             meta["reuse"] = bool(getattr(t, "reuse_enabled", False))
