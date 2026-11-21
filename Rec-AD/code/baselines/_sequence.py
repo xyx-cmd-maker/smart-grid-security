@@ -134,8 +134,14 @@ class SequenceDetectorBase(DetectorBase):
 
         # The TT/no-TT pair selects its frontend here. Default stays the per-column
         # dense table, i.e. the original Transformer, so nothing changes unless asked.
+        # The selector is FAIL-CLOSED: a misspelt value must not silently run no-TT.
         seq_cfg = ((cfg.get("baselines", {}) or {}).get("sequence", {}) or {})
         impl = str(seq_cfg.get("embedding_impl", "per_column_dense"))
+        allowed_impls = ("per_column_dense", "dense_offset", "tt_offset")
+        if impl not in allowed_impls:
+            raise ValueError(
+                f"baselines.sequence.embedding_impl must be one of {allowed_impls}, got {impl!r}"
+            )
         if impl == "tt_offset":
             self.embedding = ColumnOffsetFrontend(
                 spec.sparse_cardinalities, emb_dim, impl="tt",
@@ -144,6 +150,9 @@ class SequenceDetectorBase(DetectorBase):
             self.embedding = ColumnOffsetFrontend(spec.sparse_cardinalities, emb_dim, impl="dense")
         else:
             self.embedding = SparseEmbeddingFrontend(spec.sparse_cardinalities, emb_dim)
+        self.embedding_impl = impl
+        self.embedding_rank = (int((cfg.get("tt", {}) or {}).get("rank", 32))
+                               if impl == "tt_offset" else None)
         self.emb_dim = emb_dim
         self.hidden = hidden
         # Tokens are projected to `hidden` first, so every encoder works on
@@ -238,6 +247,11 @@ class SequenceDetectorBase(DetectorBase):
     def extra_metrics(self, y_true, y_score, attack_type=None) -> Dict[str, float]:
         return {
             "embedding_rows": float(self.embedding.embedding_rows()),
+            # Which arm actually ran; without it a misspelt config is
+            # indistinguishable from the real TT arm (audit 36 F-03).
+            "embedding_impl_code": float({"per_column_dense": 0.0, "dense_offset": 1.0,
+                                          "tt_offset": 2.0}[self.embedding_impl]),
+            "tt_rank": float(self.embedding_rank or 0),
             "embedding_bytes": float(self.embedding.embedding_bytes()),
             "token_order": 1.0 if self.uses_window else 0.0,
             "n_tokens": float(self.spec.window_len if self.uses_window

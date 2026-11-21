@@ -234,23 +234,55 @@ class ColumnOffsetFrontend(nn.Module):
             raise ValueError(f"impl must be 'dense' or 'tt', got {impl!r}")
 
     def global_ids(self, sparse: torch.Tensor) -> torch.Tensor:
+        self._validate(sparse)
+        return sparse + self.offsets.to(sparse.device)
+    def _validate(self, sparse: torch.Tensor) -> None:
         if sparse.dim() != 2:
             raise ValueError(f"sparse must be (B, S), got {tuple(sparse.shape)}")
         if sparse.shape[1] != len(self.cards):
             raise ValueError(f"expected {len(self.cards)} sparse columns, got {sparse.shape[1]}")
-        if sparse.is_floating_point() or sparse.dtype == torch.bool:
-            raise TypeError("sparse ids must be integer (not float/bool)")
-        if int(sparse.min()) < 0:
+        if sparse.dtype not in (torch.int32, torch.int64):
+            raise TypeError(f"sparse ids must be int32/int64, got {sparse.dtype}")
+        if sparse.numel() and int(sparse.min()) < 0:
             raise ValueError("sparse ids must be non-negative")
         limits = torch.tensor(self.cards, dtype=sparse.dtype, device=sparse.device)
-        if bool((sparse >= limits).any()):
-            raise ValueError("sparse id outside its column's cardinality")
-        return sparse + self.offsets.to(sparse.device)
+        if sparse.numel() and bool((sparse >= limits).any()):
+            raise ValueError("sparse id outside column cardinality")
+
 
     def forward(self, sparse: torch.Tensor) -> torch.Tensor:
+        self._validate(sparse)                       # validation runs even for empty batches
         if sparse.shape[0] == 0:
             return torch.zeros((0, self.dim), dtype=torch.float32, device=sparse.device)
         return self.bag(self.global_ids(sparse))
+
+    # -- checkpoint compatibility -------------------------------------------
+    def offset_hash(self) -> str:
+        import hashlib
+        return hashlib.sha256(self.offsets.cpu().numpy().tobytes()).hexdigest()
+
+    def metadata(self) -> dict:
+        return {
+            "cards": list(self.cards),
+            "dim": int(self.dim),
+            "impl": str(self.impl),
+            "total_rows": int(self.total_rows),
+            "offset_hash": self.offset_hash(),
+        }
+
+    def check_compat(self, meta: dict) -> None:
+        """Refuse a checkpoint whose offset semantics differ from this table."""
+        if not isinstance(meta, dict):
+            raise ValueError("checkpoint metadata missing; refusing to load without compatibility data")
+        for key in ("cards", "dim", "impl", "total_rows", "offset_hash"):
+            if key not in meta:
+                raise ValueError(f"checkpoint metadata missing {key!r}")
+        mine = self.metadata()
+        for key in ("cards", "dim", "impl", "total_rows", "offset_hash"):
+            if meta[key] != mine[key]:
+                raise ValueError(
+                    f"checkpoint incompatible: {key} {meta[key]!r} != current {mine[key]!r}"
+                )
 
     # -- introspection -------------------------------------------------------
     def embedding_rows(self) -> int:

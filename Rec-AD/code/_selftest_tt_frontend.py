@@ -161,6 +161,31 @@ if torch.cuda.is_available():
 else:
     print("  INFO  cuda unavailable; gpu round-trip skipped")
 
+# 16. dtype matrix: complex and narrow ints must be refused
+for dt in (torch.complex64, torch.int16):
+    try:
+        off.global_ids(ids.to(dt))
+        check(f"refuses {dt}", False)
+    except TypeError:
+        check(f"refuses {dt}", True)
+
+# 17. TT empty batch must also return (0, dim)
+with torch.no_grad():
+    tt_empty = tt(ids[:0])
+check("tt empty batch -> (0, dim)", tuple(tt_empty.shape) == (0, DIM), str(tuple(tt_empty.shape)))
+
+# 18. checkpoint compatibility metadata
+meta = off.metadata()
+off.check_compat(meta)
+check("metadata self-compat", True)
+bad_meta = dict(meta)
+bad_meta["cards"] = list(reversed(meta["cards"]))
+try:
+    off.check_compat(bad_meta)
+    check("rejects reordered cards", False)
+except ValueError:
+    check("rejects reordered cards", True)
+
 print(f"  failures={len(failures)}")
 print("  RESULT: " + ("PASS" if not failures else "FAIL"))
 raise SystemExit(0 if not failures else 1)
