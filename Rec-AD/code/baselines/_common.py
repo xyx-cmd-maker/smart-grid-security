@@ -218,6 +218,7 @@ class ColumnOffsetFrontend(nn.Module):
         self.dim = int(dim)
         self.total_rows = int(sum(cards))
         self.impl = impl
+        self.rank = int(rank) if impl == "tt" else None
         offsets, running = [], 0
         for c in cards:
             offsets.append(running)
@@ -262,13 +263,40 @@ class ColumnOffsetFrontend(nn.Module):
         return hashlib.sha256(self.offsets.cpu().numpy().tobytes()).hexdigest()
 
     def metadata(self) -> dict:
-        return {
-            "cards": list(self.cards),
-            "dim": int(self.dim),
+        import hashlib
+        cards_bytes = ",".join(str(c) for c in self.cards).encode("ascii")
+        meta = {
+            "schema_version": "recad.frontend/2",
             "impl": str(self.impl),
+            "cards": list(self.cards),
+            "cards_hash": hashlib.sha256(cards_bytes).hexdigest(),
+            "dim": int(self.dim),
             "total_rows": int(self.total_rows),
             "offset_hash": self.offset_hash(),
+            "pooling": "mean",
+            "init_mode": ("normal(0,0.02)" if self.impl == "dense" else "tt_dense_init"),
+            "requested_rank": (int(self.rank) if self.impl == "tt" else None),
+            "backend": None,
+            "actual_ranks": None,
+            "padded_rows": None,
+            "reuse": None,
+            "split": None,
         }
+        if self.impl == "tt":
+            t = self.bag.table
+            meta["backend"] = "recad.tt_table.TTEmbeddingTable"
+            try:
+                meta["actual_ranks"] = [int(r) for r in t.ranks()]
+            except Exception:
+                meta["actual_ranks"] = None
+            try:
+                meta["padded_rows"] = int(t.padded_rows())
+            except Exception:
+                meta["padded_rows"] = None
+            meta["reuse"] = bool(getattr(t, "reuse", None)) if hasattr(t, "reuse") else None
+            meta["split"] = getattr(t, "split", None)
+        return meta
+
 
     def check_compat(self, meta: dict) -> None:
         """Refuse a checkpoint whose offset semantics differ from this table."""
