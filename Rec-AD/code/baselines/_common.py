@@ -58,6 +58,46 @@ class SparseEmbeddingFrontend(nn.Module):
         return int(sum(t.num_embeddings for t in self.tables))
 
 
+
+    # -- checkpoint metadata (same contract as ColumnOffsetFrontend) ---------
+    def metadata(self) -> dict:
+        import hashlib
+        cards = [int(t.num_embeddings) for t in self.tables]
+        dim = int(self.tables[0].weight.shape[1])
+        cards_bytes = ",".join(str(c) for c in cards).encode("ascii")
+        return {
+            "schema_version": "recad.frontend/2",
+            "impl": "per_column_dense",
+            "cards": cards,
+            "cards_hash": hashlib.sha256(cards_bytes).hexdigest(),
+            "dim": dim,
+            "total_rows": int(sum(cards)),
+            "offset_hash": None,
+            "pooling": "mean",
+            "init_mode": "normal(0,0.02)",
+            "requested_rank": None,
+            "backend": "torch.nn.Embedding (per column)",
+            "actual_ranks": None,
+            "padded_rows": None,
+            "reuse": None,
+            "split": None,
+            "factor_shape": None,
+        }
+
+    def check_compat(self, meta: dict) -> None:
+        if not isinstance(meta, dict):
+            raise ValueError("checkpoint metadata missing; refusing to load")
+        mine = self.metadata()
+        for key in ("schema_version", "impl", "cards", "cards_hash", "dim",
+                    "total_rows", "pooling", "init_mode", "backend"):
+            if key not in meta or meta[key] != mine[key]:
+                raise ValueError(
+                    f"checkpoint incompatible: {key} {meta.get(key)!r} != current {mine[key]!r}"
+                )
+
+
+
+
 class FlatFeatureDetector(DetectorBase):
     """Base for detectors that consume a single flat feature vector.
 
@@ -197,7 +237,6 @@ def make_mlp(in_dim: int,
         prev = h
     layers.append(nn.Linear(prev, out_dim))
     return nn.Sequential(*layers)
-
 class ColumnOffsetFrontend(nn.Module):
     """One global embedding bag fed by offset-shifted column ids.
 
@@ -274,56 +313,52 @@ class ColumnOffsetFrontend(nn.Module):
             "total_rows": int(self.total_rows),
             "offset_hash": self.offset_hash(),
             "pooling": "mean",
-            "init_mode": ("normal(0,0.02)" if self.impl == "dense" else "tt_dense_init"),
-            "requested_rank": (int(self.rank) if self.impl == "tt" else None),
-            "backend": None,
+            "init_mode": "normal(0,0.02)",
+            "requested_rank": None,
+            "backend": "torch.nn.EmbeddingBag",
             "actual_ranks": None,
             "padded_rows": None,
             "reuse": None,
             "split": None,
+            "factor_shape": None,
         }
         if self.impl == "tt":
             t = self.bag.table
             meta["backend"] = "recad.tt_table.TTEmbeddingTable"
+            meta["init_mode"] = str(getattr(t, "init_mode", "unknown"))
+            meta["padded_rows"] = int(getattr(t, "padded_rows", 0) or 0)
+            meta["reuse"] = bool(getattr(t, "reuse_enabled", False))
             try:
                 meta["actual_ranks"] = [int(r) for r in t.ranks()]
             except Exception:
                 meta["actual_ranks"] = None
-            try:
-                meta["padded_rows"] = int(t.padded_rows())
-            except Exception:
-                meta["padded_rows"] = None
-            meta["reuse"] = bool(getattr(t, "reuse", None)) if hasattr(t, "reuse") else None
-            meta["split"] = getattr(t, "split", None)
+            shape = getattr(t, "shape_meta", None)
+            if shape is not None:
+                meta["factor_shape"] = {
+                    "m": [int(x) for x in shape.m],
+                    "n": [int(x) for x in shape.n],
+                }
         return meta
 
-
     def check_compat(self, meta: dict) -> None:
-        """Refuse a checkpoint whose offset semantics differ from this table."""
+        """Refuse a checkpoint whose frontend semantics differ from this table.
+
+        Every field that can change the row mapping or the value of a lookup is
+        compared; ``split`` is excluded because the TT table does not store it, but
+        the factorisation shape is compared instead.
+        """
         if not isinstance(meta, dict):
             raise ValueError("checkpoint metadata missing; refusing to load without compatibility data")
-        for key in ("cards", "dim", "impl", "total_rows", "offset_hash"):
-            if key not in meta:
-                raise ValueError(f"checkpoint metadata missing {key!r}")
+        required = ("schema_version", "impl", "cards", "cards_hash", "dim", "total_rows",
+                    "offset_hash", "pooling", "init_mode", "requested_rank",
+                    "backend", "actual_ranks", "padded_rows", "reuse", "factor_shape")
+        missing = [k for k in required if k not in meta]
+        if missing:
+            raise ValueError(f"checkpoint metadata missing {missing}")
         mine = self.metadata()
-        for key in ("cards", "dim", "impl", "total_rows", "offset_hash"):
+        for key in required:
             if meta[key] != mine[key]:
                 raise ValueError(
                     f"checkpoint incompatible: {key} {meta[key]!r} != current {mine[key]!r}"
                 )
 
-    # -- introspection -------------------------------------------------------
-    def embedding_rows(self) -> int:
-        return int(self.total_rows)
-
-    def embedding_bytes(self) -> int:
-        if self.impl == "tt":
-            return int(self.bag.footprint_bytes())
-        return int(self.bag.weight.numel() * self.bag.weight.element_size())
-
-    def footprint_bytes(self) -> int:
-        return int(self.embedding_bytes())
-
-    def compression_ratio(self) -> float:
-        dense = self.total_rows * self.dim * 4
-        return float(dense / max(1, self.embedding_bytes()))
