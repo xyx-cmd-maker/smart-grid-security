@@ -9,6 +9,7 @@ Fixes over the previous check:
 * a new process rebuilds the model and replays the stored logits;
 * lineage records the git HEAD and the hashes of the whole core path.
 """
+import copy
 import hashlib
 import json
 import subprocess
@@ -37,6 +38,7 @@ CORE = [
     "code/baselines/transformer.py", "code/baselines/registry.py",
     "code/data/dataset.py", "code/data/contract.py", "code/recad/tt_table.py",
     "code/analysis/checkpoint_bundle.py", "code/_tt_full_model_check.py",
+    "code/_bundle_replay.py", "code/recad/common.py", "code/recad/detector.py",
 ]
 failures = []
 
@@ -84,6 +86,8 @@ def main():
     print("  [1] build full TT Transformer on the production data path")
     cfg = load_config()
     cfg.setdefault("baselines", {}).setdefault("sequence", {})["embedding_impl"] = "tt_offset"
+    used_cfg = copy.deepcopy(cfg)
+    used_cfg.setdefault("data", {})["path"] = str(DATA.relative_to(ROOT))
     t0 = time.perf_counter()
     model, data, spec = build(cfg)
     init_s = time.perf_counter() - t0
@@ -98,10 +102,13 @@ def main():
     print(f"  split indices seen={seen} sha={sh}")
     check("split hash from real row_index", seen)
     batches = []
-    for i, batch in enumerate(loaders["test"]):
+    for batch in loaders["test"]:
+        if int((batch["attack_type"] != 0).sum()) == 0:
+            continue
         batches.append({k: (v.clone() if torch.is_tensor(v) else v) for k, v in batch.items()})
-        if i == 1:
+        if len(batches) == 2:
             break
+    check("attack batches selected", len(batches) == 2)
     check("row_index present in batches", all("row_index" in b for b in batches))
     with torch.no_grad():
         logits = torch.cat([model(b) for b in batches]).cpu().numpy()
@@ -113,13 +120,14 @@ def main():
     if OUT.exists():
         import shutil
         shutil.rmtree(OUT)
-    save_bundle(OUT, model, config=cfg, data_path=DATA, data_sha256=sha_file(DATA),
+    save_bundle(OUT, model, config=used_cfg, data_path=DATA, data_sha256=sha_file(DATA),
                 split_sha256=sh, source_commit=git_head(),
                 core_source_sha256={p: sha_file(ROOT / p) for p in CORE},
-                scores={"logits": logits, "label": labels, "attack_type": attacks, "row": rows})
+                scores={"logits": logits, "label": labels, "attack_type": attacks, "row": rows},
+                extra={"n_rows": int(np.asarray(data["label"]).shape[0])})
     man = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
     print(f"  bundle={OUT.relative_to(ROOT)} source={man['source_commit'][:12]} cores={len(man['core_source_sha256'])}")
-    check("lineage covers whole core path", len(man["core_source_sha256"]) == len(CORE))
+    check("lineage covers whole core path", set(man["core_source_sha256"]) == set(CORE))
     check("bundle persisted", OUT.exists() and (OUT / "state.pt").stat().st_size > 0)
 
     print("  [2] zero every parameter and buffer, then warm reload")
@@ -155,6 +163,7 @@ def main():
     if replay_out.exists():
         rep = json.loads(replay_out.read_text(encoding="utf-8"))
         check("cold replay logits match", bool(rep.get("logits_equal")), f"max|diff|={rep.get('max_diff')}")
+        check("cold replay labels/attacks match", bool(rep.get("labels_equal")) and bool(rep.get("attacks_equal")))
 
     print(f"  failures={len(failures)}")
     print("  RESULT: " + ("PASS" if not failures else "FAIL"))

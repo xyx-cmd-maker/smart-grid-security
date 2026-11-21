@@ -64,6 +64,7 @@ def save_bundle(out_dir, model, *, config, data_sha256, split_sha256, data_path=
         "torch": torch.__version__,
         "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "files": files,
+        "n_rows": int(extra.get("n_rows", 0)) if extra else 0,
         "buffer_names": sorted(buffers),
         "extra": extra or {},
     }
@@ -131,4 +132,17 @@ def load_bundle(out_dir, model=None, *, strict=True):
             _restore_buffer(model, name, tensor)
 
     scores = dict(np.load(out / "scores.npz")) if (out / "scores.npz").exists() else {}
+    required = ("logits", "label", "attack_type", "row")
+    missing = [k for k in required if k not in scores]
+    if missing:
+        raise ValueError(f"scores.npz missing {missing}")
+    n = len(scores["logits"])
+    for k in required:
+        if len(scores[k]) != n:
+            raise ValueError(f"scores {k} length {len(scores[k])} != {n}")
+    if not np.isfinite(scores["logits"]).all():
+        raise ValueError("scores logits contain non-finite values")
+    n_rows = int(manifest.get("n_rows", 0))
+    if n_rows and (scores["row"].min() < 0 or scores["row"].max() >= n_rows):
+        raise ValueError("scores row outside dataset range")
     return {"manifest": manifest, "scores": scores}

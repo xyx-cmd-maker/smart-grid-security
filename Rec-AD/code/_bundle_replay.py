@@ -27,9 +27,11 @@ def main() -> int:
     payload = load_bundle(bundle, model)
     loaders = build_loaders(data, batch_size=512, num_workers=0, standardize=False)
     batches = []
-    for i, batch in enumerate(loaders["test"]):
+    for batch in loaders["test"]:
+        if int((batch["attack_type"] != 0).sum()) == 0:
+            continue
         batches.append({k: (v.clone() if torch.is_tensor(v) else v) for k, v in batch.items()})
-        if i == 1:
+        if len(batches) == 2:
             break
     with torch.no_grad():
         logits = torch.cat([model(b) for b in batches]).cpu().numpy()
@@ -50,7 +52,8 @@ def main() -> int:
     }
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"  replay logits_equal={report['logits_equal']} rows_equal={report['rows_equal']}")
-    return 0 if report["logits_equal"] and report["rows_equal"] else 1
+    ok = all(report[k] for k in ("logits_equal", "rows_equal", "labels_equal", "attacks_equal"))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
