@@ -362,3 +362,16 @@ class ColumnOffsetFrontend(nn.Module):
                     f"checkpoint incompatible: {key} {meta[key]!r} != current {mine[key]!r}"
                 )
 
+
+
+    def compression_ratio(self) -> float:
+        dense = self.total_rows * self.dim * 4
+        return float(dense / max(1, self.embedding_bytes()))
+
+    def embedding_rows(self) -> int:
+        return int(self.total_rows)
+
+    def embedding_bytes(self) -> int:
+        if self.impl == "tt":
+            return int(self.bag.footprint_bytes())
+        return int(self.bag.weight.numel() * self.bag.weight.element_size())
