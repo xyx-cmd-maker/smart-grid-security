@@ -81,6 +81,8 @@ def main():
     data = load_contract(str(DATA)); spec = build_spec(data)
     fp = split_fp(data, args.seed)
     core = {p: sha(ROOT / p) for p in CORE if (ROOT / p).exists()}
+    global OUT
+    OUT = ROOT / "code/results_tt_ablation" / f"p5_s{args.seed}"
     OUT.mkdir(parents=True, exist_ok=True)
     results = {}
     for impl in ("per_column_dense", "tt_offset"):
@@ -130,7 +132,7 @@ def main():
                          for code, name in ((1, "random"), (2, "stealthy"), (3, "load_redist"))},
         }
     summary = {"schema": "recad.p5_smoke/2", "claim": "ENGINEERING SMOKE / NON-CLAIM",
-               "epochs": args.epochs, "seed": args.seed, "device": device,
+               "epochs": args.epochs, "seed": args.seed, "device": device, "batch_size": 512,
                "data": str(DATA.relative_to(ROOT)), "data_sha256": sha(DATA),
                "split_sha256": fp, "core_source_sha256": core,
                "threshold_source": "validation_benign_q99", "matched_fpr_target": base,
