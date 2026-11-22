@@ -84,9 +84,18 @@ def main():
     core = {p: sha(ROOT / p) for p in CORE if (ROOT / p).exists()}
     global OUT
     OUT = ROOT / "code/results_tt_ablation" / f"p5_s{args.seed}"
-    if OUT.exists() and not args.force:
-        print(f"REFUSING to overwrite {OUT}; pass --force to replace a finished run")
-        return 2
+    if OUT.exists():
+        if not args.force:
+            print(f"REFUSING to overwrite {OUT}; pass --force to archive and replace a finished run")
+            return 2
+        archive = OUT.parent / "archive" / f"{OUT.name}-{time.strftime('%Y%m%dT%H%M%S')}"
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        OUT.rename(archive)
+        (archive / "ARCHIVED.json").write_text(
+            json.dumps({"archived_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                        "reason": "replaced by --force run", "new_dir": str(OUT),
+                        "cmd": " ".join(sys.argv)}, indent=2), encoding="utf-8")
+        print(f"  archived previous run to {archive}")
     OUT.mkdir(parents=True, exist_ok=True)
     run_state = {"seed": args.seed, "epochs": args.epochs, "phase": "running",
                  "cmd": " ".join(sys.argv), "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
