@@ -112,6 +112,10 @@ def main():
         c = json.loads(json.dumps(cfg))
         c.setdefault("baselines", {}).setdefault("sequence", {})["embedding_impl"] = impl
         c.setdefault("data", {})["path"] = str(DATA.relative_to(ROOT))
+        c.setdefault("train", {})["batch_size"] = 512
+        c.setdefault("train", {})["epochs"] = args.epochs
+        run_state["arm"] = impl
+        (OUT / "run-state.json").write_text(json.dumps(run_state, indent=2), encoding="utf-8")
         model = build_detector("Transformer", spec, c, data)
         loaders = build_loaders(data, batch_size=512, num_workers=0, standardize=False, seed=args.seed)
         t0 = time.perf_counter(); hist = model.fit(loaders["train"], loaders["val"], device=device)

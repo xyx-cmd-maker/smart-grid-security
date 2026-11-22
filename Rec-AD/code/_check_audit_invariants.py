@@ -69,6 +69,9 @@ def check_run(d):
         dpath = str(((cfg.get("data") or {}).get("path")) or "")
         if dpath and "ieee57" not in dpath:
             e.append(f"{d.name}: {arm} config data.path {dpath!r} != ieee57")
+        if (cfg.get("train") or {}).get("batch_size") != 512:
+            e.append(f"{d.name}: {arm} config.train.batch_size read back "
+                     f"{(cfg.get('train') or {}).get('batch_size')!r} != 512")
         if sha(man) != side.read_text(encoding="utf-8").split()[0]:
             e.append(f"{d.name}: {arm} sidecar mismatch")
         if not (b / "state.pt").exists() or (b / "state.pt").stat().st_size == 0:
