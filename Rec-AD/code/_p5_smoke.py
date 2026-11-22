@@ -142,6 +142,9 @@ def main():
                     extra={"n_rows": int(np.asarray(data["label"]).shape[0])})
         results[impl] = {"result": res, "bundle_dir": str(bdir.relative_to(ROOT)),
                          "_st": st, "_at": at}
+        run_state.setdefault("arms", {})[impl] = {
+            "phase": "done", "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+        (OUT / "run-state.json").write_text(json.dumps(run_state, indent=2), encoding="utf-8")
         print(f"  {impl}: auc={res['test_auc']:.4f} fpr={res['test_benign_fpr']:.4f} "
               f"stealthy={res['families']['stealthy']:.4f} redist={res['families']['load_redist']:.4f}")
 
@@ -158,7 +161,9 @@ def main():
                          for code, name in ((1, "random"), (2, "stealthy"), (3, "load_redist"))},
         }
     summary = {"schema": "recad.p5_smoke/2", "claim": "ENGINEERING SMOKE / NON-CLAIM",
-               "epochs": args.epochs, "n_epochs_run": args.epochs,
+               "epochs": args.epochs,
+               "n_epochs_run": (int(hist.get("epochs", args.epochs)) if isinstance(hist, dict)
+                                else args.epochs),
                "steps_per_epoch": len(loaders["train"]),
                "seed": args.seed, "device": device, "batch_size": 512,
                "data": str(DATA.relative_to(ROOT)), "data_sha256": sha(DATA),

@@ -119,6 +119,14 @@ def main():
             print(f"  EXEMPT  {d.name} (legacy dir, not a canonical run)")
             continue
         errs = check_run(d)
+        try:
+            import torch as _t
+            _s = _t.load(d / "bundle_per_column_dense" / "state.pt",
+                         map_location="cpu", weights_only=False)
+            if "state_dict" not in _s or "buffers" not in _s:
+                errs.append(f"{d.name}: state.pt payload missing state_dict/buffers")
+        except Exception as exc:  # noqa: BLE001
+            errs.append(f"{d.name}: state.pt unreadable ({type(exc).__name__})")
         print(f"  {'PASS' if not errs else 'FAIL'}  {d.name}")
         for x in errs:
             print(f"    - {x}")
