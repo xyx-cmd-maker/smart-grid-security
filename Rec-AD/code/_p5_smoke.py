@@ -72,6 +72,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     cfg = load_config()
@@ -83,7 +84,14 @@ def main():
     core = {p: sha(ROOT / p) for p in CORE if (ROOT / p).exists()}
     global OUT
     OUT = ROOT / "code/results_tt_ablation" / f"p5_s{args.seed}"
+    if OUT.exists() and not args.force:
+        print(f"REFUSING to overwrite {OUT}; pass --force to replace a finished run")
+        return 2
     OUT.mkdir(parents=True, exist_ok=True)
+    run_state = {"seed": args.seed, "epochs": args.epochs, "phase": "running",
+                 "cmd": " ".join(sys.argv), "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                 "backfilled": False}
+    (OUT / "run-state.json").write_text(json.dumps(run_state, indent=2), encoding="utf-8")
     results = {}
     for impl in ("per_column_dense", "tt_offset"):
         set_seed(args.seed)
@@ -138,6 +146,8 @@ def main():
                "threshold_source": "validation_benign_q99", "matched_fpr_target": base,
                "arms": results, "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    run_state.update({"phase": "done", "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+    (OUT / "run-state.json").write_text(json.dumps(run_state, indent=2), encoding="utf-8")
     print(f"  summary={OUT / 'summary.json'}")
     return 0
 
