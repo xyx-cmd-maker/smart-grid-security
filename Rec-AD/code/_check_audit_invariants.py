@@ -59,6 +59,16 @@ def check_run(d):
         if not man.exists() or not side.exists():
             e.append(f"{d.name}: {arm} manifest/sidecar missing")
             continue
+        m = json.loads(man.read_text(encoding="utf-8"))
+        for k in ("schema_version", "frontend", "config", "data_sha256"):
+            if not m.get(k):
+                e.append(f"{d.name}: {arm} manifest missing {k}")
+        if m.get("schema_version") != "recad.bundle/3":
+            e.append(f"{d.name}: {arm} schema {m.get('schema_version')!r}")
+        cfg = m.get("config") or {}
+        dpath = str(((cfg.get("data") or {}).get("path")) or "")
+        if dpath and "ieee57" not in dpath:
+            e.append(f"{d.name}: {arm} config data.path {dpath!r} != ieee57")
         if sha(man) != side.read_text(encoding="utf-8").split()[0]:
             e.append(f"{d.name}: {arm} sidecar mismatch")
         if not (b / "state.pt").exists() or (b / "state.pt").stat().st_size == 0:
