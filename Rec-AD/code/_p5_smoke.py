@@ -162,7 +162,8 @@ def main():
         }
     summary = {"schema": "recad.p5_smoke/2", "claim": "ENGINEERING SMOKE / NON-CLAIM",
                "epochs": args.epochs,
-               "n_epochs_run": (int(hist.get("epochs", args.epochs)) if isinstance(hist, dict)
+               "n_epochs_run": (len(hist["epochs"]) if isinstance(hist, dict)
+                                and isinstance(hist.get("epochs"), (list, tuple))
                                 else args.epochs),
                "steps_per_epoch": len(loaders["train"]),
                "seed": args.seed, "device": device, "batch_size": 512,
