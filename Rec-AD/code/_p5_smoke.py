@@ -107,6 +107,7 @@ def main():
         torch.manual_seed(args.seed); np.random.seed(args.seed)
         c = json.loads(json.dumps(cfg))
         c.setdefault("baselines", {}).setdefault("sequence", {})["embedding_impl"] = impl
+        c.setdefault("data", {})["path"] = str(DATA.relative_to(ROOT))
         model = build_detector("Transformer", spec, c, data)
         loaders = build_loaders(data, batch_size=512, num_workers=0, standardize=False, seed=args.seed)
         t0 = time.perf_counter(); hist = model.fit(loaders["train"], loaders["val"], device=device)
