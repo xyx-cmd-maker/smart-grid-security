@@ -91,6 +91,13 @@ def main():
         archive = OUT.parent / "archive" / f"{OUT.name}-{time.strftime('%Y%m%dT%H%M%S')}"
         archive.parent.mkdir(parents=True, exist_ok=True)
         pre_move = {str(p.relative_to(OUT)): sha(p) for p in OUT.rglob("*") if p.is_file()}
+        _rec = ROOT / "literature/A-revision/audit/receipts"
+        _rec.mkdir(parents=True, exist_ok=True)
+        (_rec / f"p5-archive-{OUT.name}-{time.strftime('%Y%m%dT%H%M%S')}.json").write_text(
+            json.dumps({"run": OUT.name, "archived_to": str(archive),
+                        "pre_move_sha256": pre_move,
+                        "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")},
+                       indent=2), encoding="utf-8")
         OUT.rename(archive)
         (archive / "ARCHIVED.json").write_text(
             json.dumps({"archived_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
