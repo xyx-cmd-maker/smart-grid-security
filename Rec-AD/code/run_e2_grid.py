@@ -150,7 +150,7 @@ def main() -> int:
         "numpy": np.__version__,
         "platform": platform.platform(),
         "locale": locale.getpreferredencoding(False),
-        "sys_flags": " ".join(sys.flags) if hasattr(sys, "flags") else "",
+        "sys_flags": repr(sys.flags),
         "PYTHONUTF8": os.environ.get("PYTHONUTF8", ""),
         "PYTHONIOENCODING": os.environ.get("PYTHONIOENCODING", ""),
         "pid": os.getpid(),
