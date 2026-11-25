@@ -67,6 +67,14 @@ def now() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
+def _pkg_version(name: str) -> str:
+    try:
+        from importlib.metadata import version
+        return version(name)
+    except Exception:
+        return "(absent)"
+
+
 def git(*args: str) -> str:
     try:
         out = subprocess.run(["git", *args], cwd=ROOT, capture_output=True,
@@ -157,8 +165,11 @@ def main() -> int:
     env = {
         "python": sys.version.split()[0],
         "numpy": np.__version__,
-        "pandapower": __import__("pandapower").__version__
-        if __import__("importlib").util.find_spec("pandapower") else "(absent)",
+        # Read the version from package metadata instead of importing the
+        # package: importing pandapower in the parent keeps a large library
+        # resident for the whole run, and the earlier attempt died with
+        # "OpenBLAS error: Memory allocation still failed" after five cells.
+        "pandapower": _pkg_version("pandapower"),
         "platform": platform.platform(),
         "locale": locale.getpreferredencoding(False),
         "sys_flags": repr(sys.flags),
@@ -182,6 +193,7 @@ def main() -> int:
     script = Path(__file__).resolve()
 
     started = time.time()
+    run_started_iso = now()
     print(f"== E2 grid: case {args.case}, {len(SEEDS)}x{len(SCALES)} cells, "
           f"{args.samples} samples/cell ==")
     print(f"   out:  {outdir}")
@@ -352,7 +364,7 @@ def main() -> int:
     receipt = {
         "receipt_type": "e2_full_grid",
         "schema": "recad.e2_grid/1",
-        "started_at": cell_receipts[0]["started_at"] if cell_receipts else now(),
+        "started_at": run_started_iso,
         "finished_at": now(),
         "wall_clock_s": round(time.time() - started, 2),
         "repository": repo,
