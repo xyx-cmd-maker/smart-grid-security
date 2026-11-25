@@ -157,6 +157,8 @@ def main() -> int:
     env = {
         "python": sys.version.split()[0],
         "numpy": np.__version__,
+        "pandapower": __import__("pandapower").__version__
+        if __import__("importlib").util.find_spec("pandapower") else "(absent)",
         "platform": platform.platform(),
         "locale": locale.getpreferredencoding(False),
         "sys_flags": repr(sys.flags),
@@ -211,6 +213,7 @@ def main() -> int:
                        "--case", args.case, "--samples", str(args.samples),
                        "--seed", str(seed), "--attack-scale", str(scale),
                        "--out", str(npz), "--save-injection", "--quiet"]
+                attempts = 1
                 proc = subprocess.run(cmd, cwd=str(HERE), capture_output=True,
                                       text=True, encoding="utf-8",
                                       errors="replace", stdin=devnull)
@@ -219,6 +222,7 @@ def main() -> int:
                     # or memory condition, not a deterministic one, and a
                     # silent retry would hide it, so the attempt count is
                     # recorded in the cell receipt.
+                    attempts = 2
                     t0 = time.time()
                     t0_iso = now()
                     proc = subprocess.run(cmd, cwd=str(HERE), capture_output=True,
@@ -226,10 +230,14 @@ def main() -> int:
                                           errors="replace", stdin=devnull)
                 dur = time.time() - t0
                 t1_iso = now()
-                (cdir / "child_stdout.txt").write_text(proc.stdout or "",
-                                                       encoding="utf-8")
-                (cdir / "child_stderr.txt").write_text(proc.stderr or "",
-                                                       encoding="utf-8")
+                # Write the raw bytes the child produced, then hash those exact
+                # bytes from disk. Writing text through write_text() would let
+                # the platform translate LF to CRLF, so the receipt hash would
+                # describe a string that is not the file (Pack 98 audit, P0-98C).
+                out_bytes = (proc.stdout or "").encode("utf-8")
+                err_bytes = (proc.stderr or "").encode("utf-8")
+                (cdir / "child_stdout.txt").write_bytes(out_bytes)
+                (cdir / "child_stderr.txt").write_bytes(err_bytes)
                 if proc.returncode != 0 or not npz.exists():
                     print(f"   {tag}: generation FAILED rc={proc.returncode}")
                     cell_receipts.append({"tag": tag, "seed": seed, "scale": scale,
@@ -252,6 +260,8 @@ def main() -> int:
                     "temporal_stealthy": auc_rank(tp[s], tp[b]),
                     "spatial_tie_safe": auc_tie_safe(sp[s], sp[b]),
                     "temporal_tie_safe": auc_tie_safe(tp[s], tp[b]),
+                    "temporal_tied_scores": int(len(tp) - len(np.unique(tp))),
+                    "spatial_tied_scores": int(len(sp) - len(np.unique(sp))),
                     "spatial_random": auc_rank(sp[at == ATTACK_RANDOM], sp[b]),
                     "temporal_random": auc_rank(tp[at == ATTACK_RANDOM], tp[b]),
                     "realised_rms_mean": float(rms.mean()),
@@ -266,11 +276,12 @@ def main() -> int:
                     "tag": tag, "seed": seed, "scale": scale,
                     "command": " ".join(cmd),
                     "cwd": str(HERE),
+                    "attempt_count": attempts,
                     "child_exit_code": proc.returncode,
-                    "child_stdout_bytes": len(proc.stdout or ""),
-                    "child_stdout_sha256": sha256_bytes((proc.stdout or "").encode()),
-                    "child_stderr_bytes": len(proc.stderr or ""),
-                    "child_stderr_sha256": sha256_bytes((proc.stderr or "").encode()),
+                    "child_stdout_bytes": (cdir / "child_stdout.txt").stat().st_size,
+                    "child_stdout_sha256": sha256_file(cdir / "child_stdout.txt"),
+                    "child_stderr_bytes": (cdir / "child_stderr.txt").stat().st_size,
+                    "child_stderr_sha256": sha256_file(cdir / "child_stderr.txt"),
                     "data_npz_bytes": npz.stat().st_size,
                     "data_npz_sha256": sha256_file(npz),
                     "result_sha256": sha256_file(cdir / "result.json"),
