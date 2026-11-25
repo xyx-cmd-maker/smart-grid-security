@@ -1,4 +1,4 @@
-﻿"""Run the complete E2 amplitude grid as one clean, receipted execution.
+"""Run the complete E2 amplitude grid as one clean, receipted execution.
 
 Pack 97 audit P0-97A asked for the *full* grid (3 seeds x 4 scales) behind a
 single wrapper, with clean stdout/stderr and an immutable result directory.
