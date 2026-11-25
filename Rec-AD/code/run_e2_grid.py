@@ -45,6 +45,9 @@ from data.contract import (ATTACK_NORMAL, ATTACK_RANDOM,  # noqa: E402
 from sweep_attack_scale import statistics  # noqa: E402  (same code path)
 
 ROOT = HERE.parent
+REPO_PREFIX = "Rec-AD/"          # project directory inside the git repository
+SOURCE_FILES = ("code/run_e2_grid.py", "code/sweep_attack_scale.py",
+                "code/data/generate_fdia.py", "code/data/contract.py")
 SEEDS = (0, 1, 2)
 SCALES = (0.3, 0.7, 1.0, 1.5)
 ANCHOR = (0, 1.5, 0.9665, 0.5109)      # archived seed-0 / scale-1.5 result
@@ -105,6 +108,27 @@ def bracket(rows: list[dict], thr: float) -> dict:
                         if fails and passes else "not bracketed")}
 
 
+def source_identity() -> list[dict]:
+    """Worktree hash and committed blob for every file the run depends on.
+
+    The Pack 97 audit noted that a bare `source_commit` is ambiguous when a
+    receipt also carries worktree hashes: git stores LF while the worktree on
+    Windows holds CRLF, so the two hashes differ for byte-identical content.
+    Recording both, and whether the blob in HEAD equals the blob git would
+    store for the worktree file now, removes the ambiguity.
+    """
+    out = []
+    for rel in SOURCE_FILES:
+        p = ROOT / rel
+        wt_sha = sha256_file(p)
+        blob = git("hash-object", str(p))
+        head_blob = git("rev-parse", f"HEAD:{REPO_PREFIX}{rel}")
+        out.append({"path": rel, "worktree_sha256": wt_sha,
+                    "worktree_git_blob": blob, "head_git_blob": head_blob,
+                    "in_commit": bool(blob) and blob == head_blob})
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", default="118")
@@ -139,8 +163,10 @@ def main() -> int:
         "commit": source_commit,
         "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
         "worktree_dirty": dirty,
+        "dirty_paths": len([l for l in git("status", "--porcelain").splitlines() if l.strip()]),
         "commit_time": git("show", "-s", "--format=%cI", "HEAD"),
     }
+    sources = source_identity()
     generator = HERE / "data" / "generate_fdia.py"
     script = Path(__file__).resolve()
 
@@ -149,8 +175,16 @@ def main() -> int:
           f"{args.samples} samples/cell ==")
     print(f"   out:  {outdir}")
     print(f"   repo: {repo['toplevel']} @ {source_commit[:12]} "
-          f"(dirty={dirty})  cwd={env['cwd']}")
+          f"(dirty={dirty}, {repo['dirty_paths']} paths)  cwd={env['cwd']}")
     print(f"   py {env['python']} / numpy {env['numpy']} / locale {env['locale']}")
+    bad = [s["path"] for s in sources if not s["in_commit"]]
+    print(f"   source files in commit {source_commit[:12]}: "
+          f"{len(sources) - len(bad)}/{len(sources)}"
+          + (f"  MISMATCH {bad}" if bad else ""))
+    if bad:
+        print("   refusing to run: a source file differs from the commit",
+              file=sys.stderr)
+        return 3
 
     rows: list[dict] = []
     cell_receipts: list[dict] = []
@@ -281,6 +315,7 @@ def main() -> int:
         "finished_at": now(),
         "wall_clock_s": round(time.time() - started, 2),
         "repository": repo,
+        "source_files": sources,
         "environment": env,
         "environment_sha256": env_hash,
         "wrapper_script": str(script.relative_to(ROOT)),
