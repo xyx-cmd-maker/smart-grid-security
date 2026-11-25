@@ -24,6 +24,7 @@ Run:  python code/run_e2_grid.py [--case 118] [--samples 8000]
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import json
 import locale
@@ -312,6 +313,13 @@ def main() -> int:
                     # of them would only consume the disk that the next cell
                     # needs. The hash, not the bytes, is the evidence.
                     npz.unlink()
+                # Release the per-cell arrays explicitly. Without this the
+                # twelve cells accumulate ~400 MB each in one process and the
+                # run dies inside OpenBLAS around the sixth cell (observed
+                # twice on 2026-11-25), with an error that names the BLAS
+                # allocator rather than the caller.
+                del at, sp, tp, inj, b, s, rms
+                gc.collect()
                 flag = ""
                 if (seed, scale) == (ANCHOR[0], ANCHOR[1]):
                     # The archived anchor is stored rounded to four decimals,
