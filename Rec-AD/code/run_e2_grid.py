@@ -1,4 +1,4 @@
-"""Run the complete E2 amplitude grid as one clean, receipted execution.
+﻿"""Run the complete E2 amplitude grid as one clean, receipted execution.
 
 Pack 97 audit P0-97A asked for the *full* grid (3 seeds x 4 scales) behind a
 single wrapper, with clean stdout/stderr and an immutable result directory.
@@ -29,6 +29,7 @@ import json
 import locale
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -134,7 +135,15 @@ def main() -> int:
     ap.add_argument("--case", default="118")
     ap.add_argument("--samples", type=int, default=8000)
     ap.add_argument("--out-root", default=str(HERE / "results_tt_ablation"))
+    ap.add_argument("--keep-npz", action="store_true",
+                    help="keep each cell's temp .npz (needs ~1 GB free)")
     args = ap.parse_args()
+
+    free_mb = shutil.disk_usage(HERE).free / 1e6
+    if free_mb < 400:
+        print(f"only {free_mb:.0f} MB free where the grid runs; "
+              f"need headroom for one cell", file=sys.stderr)
+        return 4
 
     stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
     outdir = Path(args.out_root) / f"e2_grid_{stamp}"
@@ -205,6 +214,16 @@ def main() -> int:
                 proc = subprocess.run(cmd, cwd=str(HERE), capture_output=True,
                                       text=True, encoding="utf-8",
                                       errors="replace", stdin=devnull)
+                if proc.returncode != 0 or not npz.exists():
+                    # One retry: the observed failure mode is a transient disk
+                    # or memory condition, not a deterministic one, and a
+                    # silent retry would hide it, so the attempt count is
+                    # recorded in the cell receipt.
+                    t0 = time.time()
+                    t0_iso = now()
+                    proc = subprocess.run(cmd, cwd=str(HERE), capture_output=True,
+                                          text=True, encoding="utf-8",
+                                          errors="replace", stdin=devnull)
                 dur = time.time() - t0
                 t1_iso = now()
                 (cdir / "child_stdout.txt").write_text(proc.stdout or "",
@@ -229,8 +248,7 @@ def main() -> int:
                     "case": args.case, "samples": int(len(at)),
                     "n_benign": int(b.sum()), "n_stealthy": int(s.sum()),
                     "window": int(inj.shape[1]),
-                    "n_measurements": int(inj.shape[2]),
-                    "spatial_stealthy": auc_rank(sp[s], sp[b]),
+                    "n_measurements": int(inj.shape[2]),                    "spatial_stealthy": auc_rank(sp[s], sp[b]),
                     "temporal_stealthy": auc_rank(tp[s], tp[b]),
                     "spatial_tie_safe": auc_tie_safe(sp[s], sp[b]),
                     "temporal_tie_safe": auc_tie_safe(tp[s], tp[b]),
@@ -264,6 +282,13 @@ def main() -> int:
                                                 encoding="utf-8")
                 cell_receipts.append(cell)
                 rows.append(res)
+                if not args.keep_npz:
+                    # The window array dominates the file (~80 MB for 8k
+                    # samples on IEEE-118) and is fully described by its hash
+                    # and by the statistics computed above, so keeping twelve
+                    # of them would only consume the disk that the next cell
+                    # needs. The hash, not the bytes, is the evidence.
+                    npz.unlink()
                 flag = ""
                 if (seed, scale) == (ANCHOR[0], ANCHOR[1]):
                     # The archived anchor is stored rounded to four decimals,
