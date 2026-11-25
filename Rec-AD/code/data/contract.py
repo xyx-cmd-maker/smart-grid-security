@@ -86,7 +86,8 @@ def save_contract(path: str | Path,
                   adj: Optional[np.ndarray] = None,
                   split: Optional[np.ndarray] = None,
                   h_matrix: Optional[np.ndarray] = None,
-                  window: Optional[np.ndarray] = None) -> Path:
+                  window: Optional[np.ndarray] = None,
+                  injection: Optional[np.ndarray] = None) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -103,6 +104,11 @@ def save_contract(path: str | Path,
         payload["adj"] = np.asarray(adj, dtype=np.float32)
     if h_matrix is not None:
         payload["h_matrix"] = np.asarray(h_matrix, dtype=np.float32)
+    if injection is not None:
+        # Realised injection, i.e. AFTER the per-sample step mask. Saved only
+        # when asked for, so the key is absent from every previously
+        # generated dataset and no archived result is reinterpreted.
+        payload["injection"] = np.asarray(injection, dtype=np.float32)
     if split is not None:
         payload["split"] = np.asarray(split, dtype=np.int64).reshape(-1)
     if window is not None:

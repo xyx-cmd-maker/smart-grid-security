@@ -684,6 +684,7 @@ def generate(case: str,
              train_ratio: float = 0.7,
              val_ratio: float = 0.15,
              allow_pandapower: bool = True,
+             save_injection: bool = False,
              seed: int = 0) -> Path:
     rng = np.random.default_rng(seed)
 
@@ -748,6 +749,12 @@ def generate(case: str,
         "n_state": int(h.shape[1]),
         "noise_sigma": noise_sigma,
         "attack_scale": attack_scale,
+        # The audit for Pack 97 established that `attack_scale` is the
+        # PRE-STEP normalisation scale applied before the per-sample step
+        # mask. It is therefore not the realised per-measurement RMS of the
+        # injection that ends up in the window; that quantity differs per
+        # sample and is measured separately (see code/run_e2_grid.py).
+        "attack_scale_semantics": "pre-step generator normalisation scale",
         "redist_frac": redist_frac,
         "redist_bias_sigma": redist_bias_sigma,
         "stealthy_resample": bool(stealthy_resample),
@@ -805,6 +812,7 @@ def generate(case: str,
         split=split,
         h_matrix=h.astype(np.float32),
         window=window_arr.astype(np.float32),
+        injection=(injection.astype(np.float32) if save_injection else None),
     )
     return out
 
@@ -843,6 +851,9 @@ def parse_args() -> argparse.Namespace:
                         "which is the dominant term in the embedding table size")
     p.add_argument("--time-buckets", type=int, default=256,
                    help="number of distinct time buckets")
+    p.add_argument("--save-injection", action="store_true",
+                   help="also store the realised (post-mask) injection so the "
+                        "realised RMS can be measured instead of asserted")
     p.add_argument("--window", type=int, default=8,
                    help="length of the measurement trajectory per sample. "
                         "window=1 reproduces the i.i.d. single-snapshot setting; "
@@ -906,6 +917,7 @@ def main() -> int:
         window=args.window, state_step_sigma=args.state_step_sigma,
         stealthy_resample=args.stealthy_resample,
         stealthy_ramp=args.stealthy_ramp, ramp_span=args.ramp_span,
+        save_injection=args.save_injection,
         embedding_dim=args.embedding_dim, seed=args.seed,
         allow_pandapower=not args.no_pandapower,
     )

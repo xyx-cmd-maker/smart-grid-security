@@ -1,4 +1,4 @@
-"""Sweep the attack scale to turn a two-number inference into a measured boundary.
+﻿"""Sweep the attack scale to turn a two-number inference into a measured boundary.
 
 The resampling control showed that per-timestep resampling does not hide the stealthy family:
 temporal AUC went from 0.963 under the step condition to 1.000 under resampling. The reason is
@@ -67,6 +67,7 @@ def main() -> int:
     ap.add_argument("--scales", default="1.5,0.5,0.2,0.1,0.05,0.02")
     ap.add_argument("--samples", type=int, default=8000)
     ap.add_argument("--case", default="118")
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="results/attack_scale_sweep.json")
     args = ap.parse_args()
 
@@ -84,14 +85,19 @@ def main() -> int:
             tmp = Path(td) / f"scale_{sc}.npz"
             r = subprocess.run(
                 [py, "-X", "utf8", str(HERE / "data" / "generate_fdia.py"),
-                 "--case", args.case, "--samples", str(args.samples),
+                 "--case", args.case, "--samples", str(args.samples), "--seed", str(args.seed),
                  "--attack-scale", str(sc), "--out", str(tmp), "--quiet"],
                 cwd=str(HERE), capture_output=True, text=True,
+                # Pack 97 audit P0-97B: without an explicit encoding the
+                # parent decoded the child's UTF-8 output with the Windows
+                # GBK locale and died in a reader thread, leaving a
+                # traceback in stderr of an otherwise successful run.
+                encoding="utf-8", errors="replace",
             )
             if r.returncode != 0 or not tmp.exists():
                 print(f"  {sc:>8} {'-':>10} {'-':>10} {'-':>10} {'-':>10}  generation failed")
                 rows.append({"attack_scale": sc, "verdict": "generation_failed",
-                             "stderr": r.stderr[-200:]})
+                             "stderr": (r.stderr or "")[-200:]})
                 continue
 
             at, sp, tp = statistics(tmp)
@@ -119,7 +125,8 @@ def main() -> int:
         out = HERE / out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
-        "protocol": f"IEEE {args.case}, {args.samples} samples per point, step injection",
+        "protocol": f"IEEE {args.case}, {args.samples} samples per point, step injection, seed {args.seed}",
+        "seed": args.seed,
         "threshold_used": "temporal AUC > 0.95 and spatial AUC < 0.65",
         "state_step_sigma": 0.02,
         "note": ("The attack is normalised to a per-measurement RMS equal to `attack_scale`, "
@@ -134,3 +141,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
