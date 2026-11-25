@@ -266,9 +266,14 @@ def main() -> int:
                 rows.append(res)
                 flag = ""
                 if (seed, scale) == (ANCHOR[0], ANCHOR[1]):
-                    anchor_ok = (abs(res["temporal_stealthy"] - ANCHOR[2]) < 1e-9
-                                 and abs(res["spatial_stealthy"] - ANCHOR[3]) < 1e-9)
-                    flag = "  <- anchor " + ("REPRODUCED" if anchor_ok else "MISMATCH")
+                    # The archived anchor is stored rounded to four decimals,
+                    # so the comparison tolerance is half a unit in the last
+                    # stored digit, not machine epsilon.
+                    tol = 5e-5
+                    anchor_ok = (abs(res["temporal_stealthy"] - ANCHOR[2]) <= tol
+                                 and abs(res["spatial_stealthy"] - ANCHOR[3]) <= tol)
+                    flag = (f"  <- anchor {ANCHOR[2]:.4f}/{ANCHOR[3]:.4f} "
+                            + ("REPRODUCED" if anchor_ok else "MISMATCH"))
                 print(f"   {tag}: temporal={res['temporal_stealthy']:.4f} "
                       f"(tie-safe {res['temporal_tie_safe']:.4f})  "
                       f"spatial={res['spatial_stealthy']:.4f}  "
@@ -303,7 +308,7 @@ def main() -> int:
         },
         "anchor": {"seed": ANCHOR[0], "scale": ANCHOR[1],
                    "expected_temporal": ANCHOR[2], "expected_spatial": ANCHOR[3],
-                   "reproduced": anchor_ok},
+                   "tolerance": 5e-5, "reproduced": anchor_ok},
     }
     (outdir / "grid_summary.json").write_text(json.dumps(summary, indent=2),
                                               encoding="utf-8")
