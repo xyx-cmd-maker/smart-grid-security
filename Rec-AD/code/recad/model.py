@@ -99,7 +99,10 @@ class RecADDetector(DetectorBase):
                 dim=self.recad.embedding_dim,
                 rank=self.recad.tt_rank,
                 mode="mean",
-                reuse=True,
+                # Off on purpose: the grouping path measured 573x dense against
+                # 1.20x for plain einsum on the IEEE-57 vocabulary
+                # (_scratch/diag_tt_path_57.py, 2026-11-26).
+                reuse=False,
                 split=(self.recad.tt_core_dims, None) if self.recad.tt_core_dims else None,
             )
             self._num_rows = total_rows

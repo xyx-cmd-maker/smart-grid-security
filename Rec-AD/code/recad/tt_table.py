@@ -194,10 +194,15 @@ class TTEmbeddingTable(nn.Module):
     num_rows, dim : logical table shape (M x N)
     rank          : TT rank cap; the ablation knob for compression vs accuracy
     split         : (m_factors, n_factors); auto-derived when None
-    reuse         : enable partial-contraction reuse. When True, indices that
-                    share a multi-index prefix share their intermediate
-                    products, which is the mechanism the paper claims reduces
-                    lookup cost.
+    reuse         : legacy partial-contraction reuse, OFF by default. When True,
+                    rows sharing a (d-1)-mode prefix share their intermediate
+                    products -- but the implementation finishes each member in a
+                    Python loop, so on the IEEE-57 vocabulary (4096 lookups per
+                    step) it measured 573x the dense frontend against 1.20x for
+                    the plain einsum path (diagnostic `_scratch/diag_tt_path_57.py`,
+                    2026-11-26). Both paths agree to 7e-10, so this is pure
+                    overhead. Kept opt-in for the historical ablations that ask
+                    for it explicitly.
     """
 
     def __init__(self,
@@ -205,7 +210,7 @@ class TTEmbeddingTable(nn.Module):
                  dim: int,
                  rank: int = 32,
                  split: Optional[Tuple[Sequence[int], Sequence[int]]] = None,
-                 reuse: bool = True,
+                 reuse: bool = False,
                  init_std: float = 0.02,
                  generator: Optional[torch.Generator] = None,
                  init_mode: str = "svd") -> None:
@@ -477,7 +482,7 @@ class TTEmbeddingBag(nn.Module):
                  dim: int,
                  rank: int = 32,
                  mode: str = "mean",
-                 reuse: bool = True,
+                 reuse: bool = False,
                  split=None) -> None:
         super().__init__()
         if mode not in ("mean", "sum"):

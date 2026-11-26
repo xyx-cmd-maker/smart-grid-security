@@ -269,8 +269,11 @@ class ColumnOffsetFrontend(nn.Module):
             nn.init.normal_(self.bag.weight, mean=0.0, std=init_std)
         elif impl == "tt":
             from recad.tt_table import TTEmbeddingBag
+            # reuse=False is deliberate: the prefix-grouping lookup path measured
+            # 573x the dense frontend against 1.20x for the plain einsum path on
+            # the IEEE-57 vocabulary (diagnostic `_scratch/diag_tt_path_57.py`).
             self.bag = TTEmbeddingBag(num_rows=self.total_rows, dim=self.dim,
-                                      rank=rank, mode="mean")
+                                      rank=rank, mode="mean", reuse=False)
         else:
             raise ValueError(f"impl must be 'dense' or 'tt', got {impl!r}")
 
@@ -377,3 +380,13 @@ class ColumnOffsetFrontend(nn.Module):
         if self.impl == "tt":
             return int(self.bag.footprint_bytes())
         return int(self.bag.weight.numel() * self.bag.weight.element_size())
+
+    def footprint_bytes(self) -> int:
+        """Same quantity as `embedding_bytes`, under the name the analysis scripts use.
+
+        `code/analysis/tt_overhead_actual_57.py` calls `model.footprint_bytes()` on
+        every arm. That method existed when the frozen L3a JSON was produced and had
+        since been dropped from this class, so the script could not be re-run against
+        the current tree -- found 2026-11-26 while re-measuring L3a.
+        """
+        return self.embedding_bytes()
