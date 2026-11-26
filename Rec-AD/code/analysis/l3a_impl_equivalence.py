@@ -24,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(r"D:\Deepseek Harness\smart-grid-security\Rec-AD")
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 
 import numpy as np  # noqa: E402

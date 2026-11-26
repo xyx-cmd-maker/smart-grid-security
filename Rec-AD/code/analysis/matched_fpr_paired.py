@@ -1,5 +1,5 @@
-﻿import numpy as np, pathlib, json, math, hashlib, datetime
-b=pathlib.Path(r"D:\Deepseek Harness\smart-grid-security\Rec-AD")
+import numpy as np, pathlib, json, math, hashlib, datetime
+b=pathlib.Path(__file__).resolve().parents[2]
 r=b/"code"/"results_tt_ablation"
 def arm_stats(arm):
     out=[]

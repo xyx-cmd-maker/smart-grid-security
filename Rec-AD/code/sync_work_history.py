@@ -23,9 +23,65 @@ def _project_root():
 ROOT = _project_root()
 DEST = ROOT / "work-history" / "snapshot"
 
-PATTERNS = ["AGENTS*.md", "研究进度.md", "slots.json", "revision*.md",
+PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
+            "revision*.md",
             "cover-letter.md", "response-letter.md", "组会_internal/*.md",
-            "literature/A-revision/audit/*.md", "MIGRATION*.md"]
+            "literature/A-revision/audit/*.md",
+            # 2026-11-26: the audit receipts are the evidence behind every "PASS"
+            # we claim, so they need a history copy like the reports do.
+            "literature/A-revision/audit/receipts/*.json",
+            "literature/A-revision/audit/receipts/*.txt", "literature/A-revision/audit/receipts/*.py",
+"MIGRATION*.md",
+            # 2026-11-25: the submission manuscript and its figure/verification
+            # scripts are excluded from the main repository by the whitelist, so
+            # without these patterns they would have no version history at all.
+            "paper/*.tex", "paper/*.bib", "paper/*.md",
+            "paper/figs/*.py", "paper/figs/*.json",
+            # 2026-11-25 (Pack 97 audit P0-97G): AGENT-codex.md was outside
+            # "AGENTS*.md" and therefore had no history copy, which is how a
+            # file Codex is asked to trust ended up as an unexplained mismatch.
+            # The reference-implementation provenance files are included for
+            # the same reason.
+            "code/reference/*.txt", "code/reference/*.json",
+            # 2026-11-25 (Pack 98 audit P0-98G): the final package must be in the
+            # frozen snapshot, and flattening by basename cannot express the grid
+            # cells (twelve directories all containing result.json). These
+            # patterns are copied with their canonical relative paths instead.
+            "paper/*.pdf", "paper/figs/*.pdf", "paper/figs/*.json",
+            # 2026-11-25: the two schematics are TikZ sources; the PDF alone is not
+            # the source of truth, and paper/ is untracked in the main repository.
+            "paper/figs/src/*.tex", "paper/figs/src/*.md",
+            "paper/access/*.pdf", "paper/access/*.tex",
+            "paper/build_access.py", "paper/template/*.zip",
+            "paper/template/ACCESS_latex_template_20260513/ieeeaccess.cls",
+            "codex/*.md",
+            "code/results_tt_ablation/e2_grid_*/grid_receipt*.json",
+            "code/results_tt_ablation/e2_grid_*/grid_summary.json",
+            "code/results_tt_ablation/e2_grid_*/cells/*/*.json",
+            "code/results_tt_ablation/e2_grid_*/cells/*/*.txt",
+            # 2026-11-26 (audit 104, CF104-3): the per-run records that carry the
+            # numbers printed in the paper (paired AUC, matched-FPR, the two
+            # mechanism probes, the L3a implementation comparison and its repeats)
+            # live under results_tt_ablation/, which the code repo's whitelist
+            # excludes and which this list did not cover -- so they had no
+            # archive anywhere. JSON only: the checkpoints stay out.
+            "code/results_tt_ablation/*.json", "code/results_tt_ablation/*.txt",
+            "code/results_tt_ablation/*.log",
+            # 2026-11-26 (audit 104, CF104-11): HANDOFF.md is a state entry point
+            # that a new session reads first, so it needs a history copy like the
+            # AGENTS files; it was not matched by "AGENTS*.md" and had none.
+            "HANDOFF.md"]
+
+PRESERVE_PREFIXES = ("paper/", "codex/", "code/results_tt_ablation/",
+                     "literature/A-revision/audit/")
+
+
+def dest_for(src: Path) -> Path:
+    """Canonical relative path for preserved trees, basename otherwise."""
+    rel = src.relative_to(ROOT).as_posix()
+    if rel.startswith(PRESERVE_PREFIXES):
+        return DEST / rel
+    return DEST / src.name
 
 
 def staleness() -> tuple[int, int, float]:
@@ -36,7 +92,11 @@ def staleness() -> tuple[int, int, float]:
             if not src.is_file():
                 continue
             total += 1
-            dst = DEST / src.name
+            # 2026-11-26 (CF104-3): this used to hard-code the flattened name, so
+            # every preserved tree (paper/, codex/, receipts/) was compared
+            # against a file that did not exist and the staleness count was
+            # meaningless for exactly the files that matter most.
+            dst = dest_for(src)
             if not dst.exists():
                 stale += 1
                 worst = max(worst, float("inf"))
@@ -68,16 +128,30 @@ def main() -> int:
         for src in sorted(ROOT.glob(pat)):
             if src.is_file():
                 wanted.append(src)
+    # Two patterns can match the same file (for example paper/figs/*.json and
+    # paper/figs/figure-data.json). De-duplicate by destination, not by source,
+    # so a pattern overlap cannot abort the swap.
+    seen: set = set()
+    unique = []
     for src in wanted:
-        shutil.copy2(src, staging / src.name)
+        d = dest_for(src)
+        if d in seen:
+            continue
+        seen.add(d)
+        unique.append(src)
+    wanted = unique
+    dests = [staging / dest_for(src).relative_to(DEST) for src in wanted]
+    for src, dst in zip(wanted, dests):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
 
-    copied = len(list(staging.iterdir()))
+    copied = sum(1 for f in staging.rglob("*") if f.is_file())
     if copied != len(wanted):
         print(f"  ABORT: staged {copied} of {len(wanted)} files; snapshot left untouched")
         shutil.rmtree(staging, ignore_errors=True)
         return 1
     # Flattening by basename means two sources with the same name would silently collide.
-    names = [s.name for s in wanted]
+    names = [dest_for(s).relative_to(DEST).as_posix() for s in wanted]
     dupes = sorted({n for n in names if names.count(n) > 1})
     if dupes:
         print(f"  ABORT: basename collision would lose files: {dupes[:5]}")
@@ -89,15 +163,20 @@ def main() -> int:
     staging.rename(DEST)
     print(f"  swapped in {copied} files to {DEST.relative_to(ROOT)}")
     repo = ROOT / "work-history"
+    # git writes path names as UTF-8, while this process inherits a GBK locale:
+    # decoding with the locale codec raised UnicodeDecodeError inside the reader
+    # thread *after* the commit had already landed, so the run reported exit 1
+    # for a successful sync (observed 2026-11-25). Decode explicitly.
+    git_kw = dict(cwd=str(repo), capture_output=True, text=True,
+                  encoding="utf-8", errors="replace")
     for cmd in (["git", "add", "-A"],
                 ["git", "-c", "user.name=recad", "-c", "user.email=recad@local",
                  "commit", "-q", "-m", f"snapshot {copied} working files"]):
-        r = subprocess.run(cmd, cwd=str(repo), capture_output=True, text=True)
-        if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr):
-            print(f"  git {cmd[1]}: {(r.stdout + r.stderr).strip()[:120]}")
-    r = subprocess.run(["git", "rev-list", "--count", "HEAD"], cwd=str(repo),
-                       capture_output=True, text=True)
-    print(f"  history now has {r.stdout.strip()} commits (no remote, by design)")
+        r = subprocess.run(cmd, **git_kw)
+        if r.returncode != 0 and "nothing to commit" not in ((r.stdout or "") + (r.stderr or "")):
+            print(f"  git {cmd[1]}: {((r.stdout or '') + (r.stderr or '')).strip()[:120]}")
+    r = subprocess.run(["git", "rev-list", "--count", "HEAD"], **git_kw)
+    print(f"  history now has {(r.stdout or '').strip()} commits (no remote, by design)")
     return 0
 
 

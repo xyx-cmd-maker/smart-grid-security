@@ -23,7 +23,7 @@ import pathlib
 
 import numpy as np
 
-BASE = pathlib.Path(r"D:\Deepseek Harness\smart-grid-security\Rec-AD")
+BASE = pathlib.Path(__file__).resolve().parents[2]
 RES = BASE / "code" / "results_tt_ablation"
 ARMS = (("dense", "bundle_per_column_dense"), ("tt", "bundle_tt_offset"))
 FAMILIES = (1, 2, 3)

@@ -30,7 +30,7 @@ import sys
 import numpy as np
 import torch
 
-ROOT = pathlib.Path(r"D:\Deepseek Harness\smart-grid-security\Rec-AD")
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 sys.path.insert(0, str(ROOT / "code" / "analysis"))
 
