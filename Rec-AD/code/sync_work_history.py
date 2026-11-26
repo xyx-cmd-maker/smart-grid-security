@@ -67,6 +67,23 @@ PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
             # archive anywhere. JSON only: the checkpoints stay out.
             "code/results_tt_ablation/*.json", "code/results_tt_ablation/*.txt",
             "code/results_tt_ablation/*.log",
+            # 2026-11-26 (audit 104R2, CF104R2-1): the analysis scripts and the
+            # per-run E1 records are the evidence behind the paper's detection
+            # numbers, and neither was archived anywhere -- `code/analysis` is in
+            # the main repo but the JSON it emits is not, and the p5 run
+            # directories hold the only copy of the per-sample scores.
+            # state.pt stays out: it is 266 MB per arm.
+            "code/analysis/*.py",
+            "code/results_tt_ablation/p5_s[0-4]/summary.json",
+            "code/results_tt_ablation/p5_s[0-4]/run-state.json",
+            "code/results_tt_ablation/p5_s[0-4]/*.effective-config.json",
+            "code/results_tt_ablation/p5_s[0-4]/*/manifest.json",
+            "code/results_tt_ablation/p5_s[0-4]/*/bundle.sha256",
+            "code/results_tt_ablation/p5_s[0-4]/*/scores.npz",
+            # NOTE: FREEZE-SIDECAR.json and work-history-manifest.json are NOT
+            # snapshotted on purpose. Both are certificates about the snapshot;
+            # a certificate that must live inside the thing it describes can only
+            # ever certify a previous state.
             # 2026-11-26 (audit 104, CF104-11): HANDOFF.md is a state entry point
             # that a new session reads first, so it needs a history copy like the
             # AGENTS files; it was not matched by "AGENTS*.md" and had none.

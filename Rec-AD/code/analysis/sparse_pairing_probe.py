@@ -180,6 +180,37 @@ def main() -> int:
         if k != "note":
             print(f"  {k:<34} {v:+.4f} AUC")
     print("wrote", OUT.relative_to(ROOT))
+
+    # Audit 104R2 (CF104R2-7): this probe had no receipt at all, so nothing bound
+    # the JSON to the script that produced it. It now writes its own, in the same
+    # shape the other probes use.
+    stdout_path = OUT.with_name(OUT.stem + "_stdout.txt")
+    lines = [f"test split: {n} windows  " + "  ".join(f"{k}={v}" for k, v in fam_n.items())]
+    for name in variants:
+        rec = out["variants"][name]
+        lines.append("%-22s overall=%.4f  stealthy=%.4f  random=%.4f  redist=%.4f  diff_rows=%d"
+                     % (name, rec["overall_auc"], rec["auc_stealthy"], rec["auc_random"],
+                        rec["auc_load_redistribution"], rec["n_logits_differing_from_intact"]))
+    for k, v in out["interpretation"].items():
+        if k != "note":
+            lines.append(f"  {k:<34} {v:+.4f} AUC")
+    text = "\n".join(lines) + "\n"
+    stdout_path.write_text(text, encoding="utf-8", newline="\n")
+    script_path = pathlib.Path(__file__).resolve()
+    receipt = {
+        "script": str(script_path.relative_to(ROOT)).replace("\\", "/"),
+        "script_sha256": sha(script_path),
+        "command": "python code/analysis/sparse_pairing_probe.py",
+        "exit_code": 0,
+        "stdout": str(stdout_path.relative_to(ROOT)).replace("\\", "/"),
+        "stdout_sha256": sha(stdout_path),
+        "json": str(OUT.relative_to(ROOT)).replace("\\", "/"),
+        "json_sha256": sha(OUT),
+        "test_rows": int(n),
+        "generated_at": out["generated_at"],
+    }
+    (OUT.with_name(OUT.stem + "_receipt.json")).write_text(
+        json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
 
 

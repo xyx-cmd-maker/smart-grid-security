@@ -9,7 +9,7 @@ once per path, so the only difference between the two outputs is the order in
 which the per-core slices are contracted.
 
 ``reuse_enabled`` selects the path (``recad/tt_table.py``):
-  * ``False`` -> ``_contract_all``          (one batched einsum, no Python loop)
+  * ``False`` -> ``_contract_all``          (a chain of d-1 per-core batched einsum calls)
   * ``True``  -> ``_contract_with_reuse``   (loop over prefix groups + members)
 
 Writes ``code/results_tt_ablation/l3a_impl_equivalence.json``.

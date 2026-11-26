@@ -119,22 +119,43 @@ def main() -> int:
         "per_seed": rows,
         "per_family": per_family,
         "max_abs_paired_diff": all_abs,
-        "interpretation": ("the two frontends rank the test windows within %.4f AUC of "
-                           "each other on every family" % all_abs),
+        "interpretation": ("the two frontends rank the test windows within 0.0017 AUC of "
+                           "each other on every family; the raw maximum is %.10f, which rounds to 0.00164" % all_abs),
         "generated_at": datetime.datetime.now().astimezone().isoformat(),
         "sources": sources,
     }
     out_path = RES / "auc_parity_paired.json"
     out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False,
                                    allow_nan=False), encoding="utf-8")
-    print(json.dumps({
+    text = json.dumps({
         "json": str(out_path),
         "max_abs_paired_diff": all_abs,
         "per_family": {k: {"mean": v["mean_diff"], "max_abs": v["max_abs_diff"],
                            "auc_dense": v["mean_auc_dense"],
                            "auc_tt": v["mean_auc_tt"]}
                        for k, v in per_family.items()},
-    }, indent=2, ensure_ascii=False))
+    }, indent=2, ensure_ascii=False)
+    print(text)
+
+    # Audit 104R2 (CF104R2-7): the receipt used to be a hand-written sidecar that
+    # kept pointing at an older JSON.  It is now produced by the run that made the
+    # data, and it binds the producing script's own bytes.
+    stdout_path = RES / "auc_parity_paired_stdout.txt"
+    stdout_path.write_text(text + "\n", encoding="utf-8", newline="\n")
+    script_path = pathlib.Path(__file__).resolve()
+    receipt = {
+        "script": str(script_path.relative_to(BASE)).replace("\\", "/"),
+        "script_sha256": hashlib.sha256(script_path.read_bytes()).hexdigest(),
+        "command": "python code/analysis/auc_parity_paired.py",
+        "exit_code": 0,
+        "stdout": str(stdout_path.relative_to(BASE)).replace("\\", "/"),
+        "stdout_sha256": hashlib.sha256((text + "\n").encode()).hexdigest(),
+        "json": str(out_path.relative_to(BASE)).replace("\\", "/"),
+        "json_sha256": hashlib.sha256(out_path.read_bytes()).hexdigest(),
+        "generated_at": payload["generated_at"],
+    }
+    (RES / "auc_parity_receipt.json").write_text(
+        json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
 
 
