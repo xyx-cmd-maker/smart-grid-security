@@ -47,7 +47,7 @@ PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
             # frozen snapshot, and flattening by basename cannot express the grid
             # cells (twelve directories all containing result.json). These
             # patterns are copied with their canonical relative paths instead.
-            "paper/*.pdf", "paper/figs/*.pdf", "paper/figs/*.json",
+            "paper/*.pdf", "paper/figs/*.pdf", "paper/figs/*.json", "paper/*.json",
             # 2026-11-25: the two schematics are TikZ sources; the PDF alone is not
             # the source of truth, and paper/ is untracked in the main repository.
             "paper/figs/src/*.tex", "paper/figs/src/*.md",
@@ -89,7 +89,7 @@ PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
             # AGENTS files; it was not matched by "AGENTS*.md" and had none.
             "HANDOFF.md"]
 
-PRESERVE_PREFIXES = ("paper/", "codex/", "code/results_tt_ablation/",
+PRESERVE_PREFIXES = ("paper/", "codex/", "code/results_tt_ablation/", "code/analysis/",
                      "literature/A-revision/audit/")
 
 

@@ -115,8 +115,9 @@ def main() -> int:
         "time_order_dependence": intact["auc_stealthy"] - perm["auc_stealthy"],
         "sparse_pairing_dependence": intact["auc_stealthy"] - sp["auc_stealthy"],
         "note": ("the ranking is partly preserved when the time order is destroyed, so the "
-                 "separating signal is not exclusively the innovation channel; the sparse "
-                 "block carries none of the ranking"),
+                 "separating signal is not exclusively the innovation channel; for this "
+                 "one seed, split and draw, the sparse pairing showed no dependence at "
+                 "the displayed precision"),
     }
     out["generated_at"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     out["sources"] = [
@@ -124,11 +125,37 @@ def main() -> int:
          "bytes": (BUNDLE / n).stat().st_size}
         for n in ("state.pt", "scores.npz", "manifest.json", "bundle.sha256")]
     OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    lines = []
+    for name, rec in out["variants"].items():
+        lines.append("%-9s overall=%.4f  random=%.4f  stealthy=%.4f  redist=%.4f  fpr=%.4f"
+                     % (name, rec["overall_auc"], rec["auc_random"], rec["auc_stealthy"],
+                        rec["auc_load_redistribution"], rec["fpr_at_intact_threshold"]))
+    lines.append("time-order dependence (stealthy): %+.4f AUC"
+                 % out["interpretation"]["time_order_dependence"])
+    lines.append("sparse-pairing dependence (stealthy): %+.4f AUC"
+                 % out["interpretation"]["sparse_pairing_dependence"])
+    text = "\n".join(lines) + "\n"
     print("\nwrote", OUT)
-    print("time-order dependence (stealthy): %+.4f AUC"
-          % out["interpretation"]["time_order_dependence"])
-    print("sparse-pairing dependence (stealthy): %+.4f AUC"
-          % out["interpretation"]["sparse_pairing_dependence"])
+    print(text, end="")
+
+    # Audit 104R2 (CF104R2-7): this probe had a hand-written receipt that kept
+    # pointing at an older JSON. It now writes its own, binding the script too.
+    stdout_path = OUT.with_name(OUT.stem + "_stdout.txt")
+    stdout_path.write_text(text, encoding="utf-8", newline="\n")
+    script_path = pathlib.Path(__file__).resolve()
+    receipt = {
+        "script": str(script_path.relative_to(ROOT)).replace("\\", "/"),
+        "script_sha256": sha(script_path),
+        "command": "python code/analysis/detection_mechanism_probe.py",
+        "exit_code": 0,
+        "stdout": str(stdout_path.relative_to(ROOT)).replace("\\", "/"),
+        "stdout_sha256": sha(stdout_path),
+        "json": str(OUT.relative_to(ROOT)).replace("\\", "/"),
+        "json_sha256": sha(OUT),
+        "generated_at": out["generated_at"],
+    }
+    (OUT.with_name(OUT.stem + "_receipt.json")).write_text(
+        json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
 
 

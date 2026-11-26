@@ -164,9 +164,10 @@ def main() -> int:
         "pairing_dependence_global": base - out["variants"]["sparse_global"]["auc_stealthy"],
         "pairing_dependence_within_family":
             base - out["variants"]["sparse_within_family"]["auc_stealthy"],
-        "note": ("a dependence of 0.0000 at global scope means the ranking does not use the "
-                 "window-to-bins pairing at all; any non-zero value bounds how much of the "
-                 "ranking that pairing could carry"),
+        "note": ("a dependence of 0.0000 at global scope means no dependence was observed at "
+                 "the displayed precision, for this frozen model, this split and this one "
+                 "draw; a non-zero value would bound how much of the ranking the pairing "
+                 "could carry"),
     }
     out["generated_at"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     out["sources"] = [
