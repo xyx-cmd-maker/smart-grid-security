@@ -309,3 +309,20 @@
 !/Rec-AD/paper/access/
 !/Rec-AD/paper/figs/
 !/Rec-AD/paper/figs/src/
+
+# The gate's human-readable ledger: it carries the same numbers as the result files and
+# the gate checks that the two agree. Each level is reopened and immediately closed again,
+# so only this one file is published; the audit directory also holds internal review
+# records, receipts and working notes that are not part of the artifact.
+!/Rec-AD/literature/
+/Rec-AD/literature/**
+!/Rec-AD/literature/A-revision/
+/Rec-AD/literature/A-revision/**
+!/Rec-AD/literature/A-revision/audit/
+/Rec-AD/literature/A-revision/audit/**
+!/Rec-AD/literature/A-revision/audit/C1-LEDGER.md
+
+# Trained weights (1.36 GB for the ten bundles). Never committed; the gate reads their
+# byte counts and hashes from checkpoint-sizes.json instead. This rule is last on purpose:
+# reopening a result directory above would otherwise expose them again.
+**/*.pt

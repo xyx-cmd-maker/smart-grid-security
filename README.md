@@ -60,19 +60,21 @@ count before running. See `CHANGELOG.md` for what was measured.
 
 ```bash
 cd Rec-AD
-python paper/figs/verify_numbers.py
+python paper/figs/verify_numbers.py --allow-deferred-checkpoints
 ```
 
-The gate reads the manuscript sources and the result files and prints one line per literal it
-checks. It needs no GPU and no third-party packages; the standard library is enough.
+The gate reads the manuscript sources, the claim ledger and the result files, and prints one line
+per literal it checks. It needs no GPU and no third-party packages; the standard library is enough.
 
 The ten trained state dictionaries are not committed, since together they weigh 1.36 GB. Their
 byte counts and SHA-256 are recorded in `code/results_tt_ablation/checkpoint-sizes.json`, which is
 what the arithmetic uses, so the reported numbers can be recomputed without the weights. Two
 checks compare hashes of those files against the records that cite them, and a hash cannot be
-checked without the bytes. Without the weights the gate therefore prints `RESULT: PASS (2
-deferred)` and names the two checks; with them in place it prints `RESULT: PASS`. Neither outcome
-is a failure.
+checked without the bytes. `--allow-deferred-checkpoints` lets exactly those two report themselves
+as deferred, and the gate then prints `RESULT: PASS (2 deferred)` and names them. Without the flag
+the same run fails, which is the behaviour to keep while working on the paper: a missing input
+should stop the gate, not quietly weaken it. With the weights in place, drop the flag and the
+command prints `RESULT: PASS` with nothing deferred.
 
 `python paper/figs/make_figures.py` regenerates the figures from `paper/figs/figure-data.json`.
 
