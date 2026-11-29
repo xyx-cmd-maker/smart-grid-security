@@ -336,3 +336,12 @@
 # byte counts and hashes from checkpoint-sizes.json instead. This rule is last on purpose:
 # reopening a result directory above would otherwise expose them again.
 **/*.pt
+
+# Internal workflow tooling, kept out of the artifact. These drive the freeze, the
+# claim audit and the historical ledger; they name internal files that are not
+# published, and none of them is needed to reproduce a number or a figure.
+/Rec-AD/code/_*.py
+/Rec-AD/code/audit_claims.py
+/Rec-AD/code/sync_work_history.py
+/Rec-AD/code/build_freeze_sidecar.py
+/Rec-AD/code/analysis/plot.py
