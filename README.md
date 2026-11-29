@@ -76,7 +76,9 @@ the same run fails, which is the behaviour to keep while working on the paper: a
 should stop the gate, not quietly weaken it. With the weights in place, drop the flag and the
 command prints `RESULT: PASS` with nothing deferred.
 
-`python paper/figs/make_figures.py` regenerates the figures from `paper/figs/figure-data.json`.
+`python paper/figs/make_figures.py` regenerates every figure from
+`paper/figs/figure-data.json`. It needs `matplotlib` and nothing else. The figure content is
+reproducible; the PDF bytes are not, because matplotlib stamps a creation date into each file.
 
 ## Citation
 

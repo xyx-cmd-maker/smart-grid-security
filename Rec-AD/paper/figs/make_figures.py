@@ -24,6 +24,32 @@ from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator
 ROOT = Path(__file__).resolve().parents[2]          # .../Rec-AD
 RESULTS = ROOT / "code" / "results"
 TT = ROOT / "code" / "results_tt_ablation"
+
+# 2026-11-29: the trained weights are not in the released tree (1.36 GB). Their byte
+# counts are archived, so the figures can be drawn from the artifact alone; when the
+# file is present it is cross-checked against the receipt.
+_CKPT = json.loads((TT / "checkpoint-sizes.json").read_text(encoding="utf-8"))["files"]
+
+
+def state_bytes(bundle: Path) -> int:
+    rec = _CKPT.get(bundle.relative_to(ROOT).as_posix() + "/state.pt")
+    live = bundle / "state.pt"
+    if live.is_file():
+        n = live.stat().st_size
+        if rec is not None and rec["bytes"] != n:
+            raise SystemExit(f"state.pt is {n:,} B but the receipt says {rec['bytes']:,} B")
+        return n
+    if rec is None:
+        raise SystemExit(f"no {live} and no archived size for it")
+    return rec["bytes"]
+
+
+def bundle_bytes(bundle: Path) -> int:
+    """Total bytes of the four bundle files, counting the dictionary by its receipt."""
+    return sum(f.stat().st_size for f in bundle.iterdir()
+               if f.is_file() and f.name != "state.pt") + state_bytes(bundle)
+
+
 OUT = Path(__file__).resolve().parent
 
 # Okabe-Ito pair (colorblind safe) plus a neutral ink scale.  The two data
@@ -259,10 +285,12 @@ def figure_rq1() -> dict:
 
     dense_dir = TT / "p5_s0" / "bundle_per_column_dense"
     tt_dir = TT / "p5_s0" / "bundle_tt_offset"
-    dense_bytes = sum(f.stat().st_size for f in dense_dir.iterdir() if f.is_file())
-    tt_bytes = sum(f.stat().st_size for f in tt_dir.iterdir() if f.is_file())
-    dense_files = sum(1 for f in dense_dir.iterdir() if f.is_file())
-    tt_files = sum(1 for f in tt_dir.iterdir() if f.is_file())
+    dense_bytes = bundle_bytes(dense_dir)
+    tt_bytes = bundle_bytes(tt_dir)
+    dense_files = sum(1 for f in dense_dir.iterdir()
+                      if f.is_file() and f.name != "state.pt") + 1
+    tt_files = sum(1 for f in tt_dir.iterdir()
+                   if f.is_file() and f.name != "state.pt") + 1
     r2 = dense_bytes / tt_bytes
 
     dense_step = step["results"]["per_column_dense"]["median_ms"]
@@ -331,9 +359,9 @@ def figure_rq1_ceiling() -> dict:
     tab = load(p_tab)
     dense_dir = TT / "p5_s0" / "bundle_per_column_dense"
     tt_dir = TT / "p5_s0" / "bundle_tt_offset"
-    dense_total = sum(f.stat().st_size for f in dense_dir.iterdir() if f.is_file())
-    tt_total = sum(f.stat().st_size for f in tt_dir.iterdir() if f.is_file())
-    rest_tt = (tt_dir / "state.pt").stat().st_size - 4 * tab["tt_parameters"]
+    dense_total = bundle_bytes(dense_dir)
+    tt_total = bundle_bytes(tt_dir)
+    rest_tt = state_bytes(tt_dir) - 4 * tab["tt_parameters"]
     floor = rest_tt + sum((tt_dir / n).stat().st_size
                           for n in ("scores.npz", "manifest.json", "bundle.sha256"))
 
