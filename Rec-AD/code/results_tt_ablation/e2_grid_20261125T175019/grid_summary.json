@@ -1,0 +1,111 @@
+{
+  "generated_by": "code/run_e2_grid.py",
+  "case": "118",
+  "samples_per_cell": 8000,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "scales": [
+    0.3,
+    0.7,
+    1.0,
+    1.5
+  ],
+  "by_scale": [
+    {
+      "scale": 0.3,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "temporal_tie_safe_mean": 0.5227298699674918,
+      "temporal_tie_safe_sd": 0.006051103597225063,
+      "temporal_legacy_mean": 0.5227298699674918,
+      "temporal_legacy_sd": 0.006051103597225063,
+      "spatial_tie_safe_mean": 0.5000827081770444,
+      "spatial_tie_safe_sd": 0.012951218495552357,
+      "realised_rms_mean": 0.20387389270553533
+    },
+    {
+      "scale": 0.7,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "temporal_tie_safe_mean": 0.636868529632408,
+      "temporal_tie_safe_sd": 0.008717714337808689,
+      "temporal_legacy_mean": 0.636868529632408,
+      "temporal_legacy_sd": 0.008717714337808689,
+      "spatial_tie_safe_mean": 0.5000832083020755,
+      "spatial_tie_safe_sd": 0.012951268716430481,
+      "realised_rms_mean": 0.47570574976111385
+    },
+    {
+      "scale": 1.0,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "temporal_tie_safe_mean": 0.800669792448112,
+      "temporal_tie_safe_sd": 0.009655876826073308,
+      "temporal_legacy_mean": 0.800669792448112,
+      "temporal_legacy_sd": 0.009655876826073308,
+      "spatial_tie_safe_mean": 0.5000823330832709,
+      "spatial_tie_safe_sd": 0.01295225955014971,
+      "realised_rms_mean": 0.6795796424936111
+    },
+    {
+      "scale": 1.5,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "temporal_tie_safe_mean": 0.963710365091273,
+      "temporal_tie_safe_sd": 0.003663087021932722,
+      "temporal_legacy_mean": 0.963710365091273,
+      "temporal_legacy_sd": 0.003663087021932722,
+      "spatial_tie_safe_mean": 0.5000833958489622,
+      "spatial_tie_safe_sd": 0.012951139833287448,
+      "realised_rms_mean": 1.0193694638288342
+    }
+  ],
+  "threshold_sensitivity": [
+    {
+      "threshold": 0.9,
+      "largest_failing_scale": 1.0,
+      "smallest_passing_scale": 1.5,
+      "bracket": "(1, 1.5]"
+    },
+    {
+      "threshold": 0.95,
+      "largest_failing_scale": 1.0,
+      "smallest_passing_scale": 1.5,
+      "bracket": "(1, 1.5]"
+    },
+    {
+      "threshold": 0.98,
+      "largest_failing_scale": 1.5,
+      "smallest_passing_scale": null,
+      "bracket": "not bracketed"
+    }
+  ],
+  "controls": {
+    "n_cells_ok": 12,
+    "random_family_temporal_min": 1.0,
+    "random_family_spatial_min": 1.0
+  },
+  "anchor": {
+    "seed": 0,
+    "scale": 1.5,
+    "expected_temporal": 0.9665,
+    "expected_spatial": 0.5109,
+    "tolerance": 5e-05,
+    "reproduced": true
+  }
+}

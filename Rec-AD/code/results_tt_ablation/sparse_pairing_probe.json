@@ -1,0 +1,79 @@
+{
+  "schema": "recad.sparse_pairing_probe/1",
+  "question": "does the window-to-sparse-row pairing carry the learned ranking, when the permutation is applied at global or family scope?",
+  "endpoint": "test-split AUC under input ablations applied at inference",
+  "bundle": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense",
+  "data": "code\\data_cache\\ieee57_fix001.npz",
+  "generator_seed": 20261126,
+  "batch_size": 512,
+  "test_rows": 4500,
+  "family_rows": {
+    "benign": 2257,
+    "random": 752,
+    "stealthy": 759,
+    "load_redistribution": 732
+  },
+  "variants": {
+    "intact": {
+      "overall_auc": 0.9992627089131332,
+      "fpr_at_intact_threshold": 0.0101905183872397,
+      "n_logits_differing_from_intact": 0,
+      "auc_random": 1.0,
+      "auc_stealthy": 0.9980581566468951,
+      "auc_load_redistribution": 0.9997542557338311
+    },
+    "sparse_batch": {
+      "overall_auc": 0.9992618200156406,
+      "fpr_at_intact_threshold": 0.0101905183872397,
+      "n_logits_differing_from_intact": 4483,
+      "auc_random": 1.0,
+      "auc_stealthy": 0.9980555297732775,
+      "auc_load_redistribution": 0.9997542557338311
+    },
+    "sparse_global": {
+      "overall_auc": 0.9992618200156406,
+      "fpr_at_intact_threshold": 0.0101905183872397,
+      "n_logits_differing_from_intact": 4495,
+      "auc_random": 1.0,
+      "auc_stealthy": 0.9980555297732775,
+      "auc_load_redistribution": 0.9997542557338311
+    },
+    "sparse_within_family": {
+      "overall_auc": 0.9992620175484167,
+      "fpr_at_intact_threshold": 0.0101905183872397,
+      "n_logits_differing_from_intact": 4496,
+      "auc_random": 1.0,
+      "auc_stealthy": 0.9980561135229703,
+      "auc_load_redistribution": 0.9997542557338311
+    }
+  },
+  "interpretation": {
+    "pairing_dependence_batch": 2.626873617628256e-06,
+    "pairing_dependence_global": 2.626873617628256e-06,
+    "pairing_dependence_within_family": 2.043123924821977e-06,
+    "note": "a dependence of 0.0000 at global scope means no dependence was observed at the displayed precision, for this frozen model, this split and this one draw; a non-zero value would bound how much of the ranking the pairing could carry"
+  },
+  "generated_at": "2026-11-26T22:00:19+08:00",
+  "sources": [
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\state.pt",
+      "sha256": "1417ef4ce2cc1c82fd340da1df90831ee8af1a5dd6b8b5634c07fc0f2ad1592a",
+      "bytes": 266387002
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\scores.npz",
+      "sha256": "936dcf3d107f615ed9467af6da3237e38f1cd29b2748ff481f30027616a8a6df",
+      "bytes": 41119
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\manifest.json",
+      "sha256": "9ed640e0daf1d41a3fe0d49ddd0b5efac8cb602f9ba1f0dd7767b5ddcd6a87e5",
+      "bytes": 6215
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\bundle.sha256",
+      "sha256": "365accc7d80995f8659e5be983763b38cfd9b76eaefcb523ed995d0fbd0f20cd",
+      "bytes": 81
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+test split: 4500 windows  benign=2257  random=752  stealthy=759  load_redistribution=732
+intact                 overall=0.9993  stealthy=0.9981  random=1.0000  redist=0.9998  diff_rows=0
+sparse_batch           overall=0.9993  stealthy=0.9981  random=1.0000  redist=0.9998  diff_rows=4483
+sparse_global          overall=0.9993  stealthy=0.9981  random=1.0000  redist=0.9998  diff_rows=4495
+sparse_within_family   overall=0.9993  stealthy=0.9981  random=1.0000  redist=0.9998  diff_rows=4496
+  pairing_dependence_batch           +0.0000 AUC
+  pairing_dependence_global          +0.0000 AUC
+  pairing_dependence_within_family   +0.0000 AUC

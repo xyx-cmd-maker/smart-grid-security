@@ -1,0 +1,133 @@
+{
+  "question": "what does the real Transformer embedding frontend cost with and without TT?",
+  "schema_version": "recad.tt_overhead_actual/1",
+  "data_file": "code\\data_cache\\ieee57_fix001.npz",
+  "data_sha256": "e5d1d7c516f19ca02156eee3bd814df2f49b495b8f39a912561ff8ff9a08f641",
+  "script": "code\\analysis\\tt_overhead_actual_57.py",
+  "script_sha256": "27e8cbc3fa8b60cc9bcddef806fa7e2db7bf8aa1a0f562683eeaad49f3acdf97",
+  "argv": [
+    "code\\analysis\\tt_overhead_actual_57.py"
+  ],
+  "cwd": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD",
+  "seed": 0,
+  "batch": 512,
+  "dim": 64,
+  "rank": 32,
+  "sparse_columns": 8,
+  "cardinalities": [
+    256,
+    135,
+    57,
+    32,
+    32,
+    32,
+    32,
+    1027612
+  ],
+  "total_rows": 1028188,
+  "steps_per_trial": 5,
+  "warmup": 2,
+  "trials": 3,
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "torch": "2.11.0+cu128",
+  "python": "3.14.4",
+  "results": {
+    "per_column_dense": {
+      "trials": [
+        [
+          7.002999998803716,
+          8.621499997389037,
+          7.728899996436667,
+          7.7598999996553175,
+          7.2399999990011565
+        ],
+        [
+          6.896999999298714,
+          6.755600003089057,
+          9.171199999400415,
+          7.427000000461703,
+          9.474300000874791
+        ],
+        [
+          7.306100000278093,
+          9.582599999703234,
+          7.385900000372203,
+          7.209499999589752,
+          9.950899999239482
+        ]
+      ],
+      "median_ms": 7.427000000461703,
+      "mean_ms": 7.967559999572889,
+      "p90_ms": 9.539280000171857,
+      "n_timed_steps": 15,
+      "parameters": 65804032,
+      "footprint_bytes": 263216128
+    },
+    "offset_dense": {
+      "trials": [
+        [
+          6.914899997354951,
+          5.635999998048646,
+          11.410900002374547,
+          7.114199997886317,
+          10.396000001492212
+        ],
+        [
+          9.187199997541029,
+          6.6536000013002194,
+          7.335199999943143,
+          5.8156999984930735,
+          7.899000000179512
+        ],
+        [
+          7.894999998825369,
+          6.738899999618297,
+          7.133800001611235,
+          7.443099999363767,
+          7.78359999821987
+        ]
+      ],
+      "median_ms": 7.335199999943143,
+      "mean_ms": 7.690473332816812,
+      "p90_ms": 9.912479999911739,
+      "n_timed_steps": 15,
+      "parameters": 65804032,
+      "footprint_bytes": 263216128
+    },
+    "offset_tt": {
+      "trials": [
+        [
+          10.40370000191615,
+          11.002300001564436,
+          9.422700000868645,
+          10.162800001126016,
+          10.775500002637273
+        ],
+        [
+          11.30370000100811,
+          10.85640000019339,
+          10.418800000479678,
+          12.665400001424132,
+          9.04679999803193
+        ],
+        [
+          10.528599999815924,
+          9.202099998219637,
+          10.885899999266258,
+          14.094699999986915,
+          9.851799997704802
+        ]
+      ],
+      "median_ms": 10.528599999815924,
+      "mean_ms": 10.708080000282886,
+      "p90_ms": 12.120720001257723,
+      "n_timed_steps": 15,
+      "parameters": 446016,
+      "footprint_bytes": 1784064
+    }
+  },
+  "tt_vs_per_column_ratio_median": 1.417611417687008,
+  "note": "real-row ids; dense reference is the per-column frontend; TT arm uses the same column-offset contract the pair experiment will use",
+  "created_at": "2026-11-26T14:46:10+0800"
+}

@@ -1,0 +1,37 @@
+{
+  "question": "what does one TT embedding lookup cost against a dense one on IEEE-57?",
+  "data_file": "code\\data_cache\\ieee57_fix001.npz",
+  "schema_version": "recad.tt_overhead/1",
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "torch": "2.11.0+cu128",
+  "python": "3.14.4",
+  "batch": 512,
+  "sparse_columns": 8,
+  "table_rows": 1028188,
+  "embedding_dim": 64,
+  "tt_rank": 32,
+  "dense_parameters": 65804032,
+  "tt_parameters": 446016,
+  "table_compression_ratio": 147.53737982493902,
+  "dense": {
+    "steps": 30,
+    "median_ms": 4.695449999871926,
+    "mean_ms": 4.863303333331714,
+    "p90_ms": 5.5880100001559185,
+    "min_ms": 4.112700000405312,
+    "max_ms": 5.944399999862071
+  },
+  "tt": {
+    "steps": 30,
+    "median_ms": 2576.917250000406,
+    "mean_ms": 2580.879593333399,
+    "p90_ms": 2620.8052400004817,
+    "min_ms": 2538.45420000016,
+    "max_ms": 2671.622500000012
+  },
+  "ratio_median": 548.8115622721347,
+  "ratio_mean": 530.6844785199343,
+  "note": "component benchmark: forward+backward+SGD step on the embedding alone; not a training run and not evidence about detection",
+  "created_at": "2026-11-21T11:23:26+0800"
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "recad.bundle-effective-config/1",
+  "bundle": "bundle_tt_offset",
+  "purpose": "Record the value the sequence model's physics switch took at run time. The frozen manifest does not carry it; the code default is True and the manifest config does not override it. Values under 'observed' are read from state.pt, not from source.",
+  "bundle_manifest_sha256": "3e8fa3f6bb9060cddc0a9f178e5cb1848843d78d311b6207e28b15729434b792",
+  "bundle_state_sha256": "d8fed2af66403e7fa9115dee3d48784d26fea967dd1092d016c3c700fc2feab7",
+  "source_commit": "797ac9697fe64fee42e7254fd22b68590c69bb10",
+  "resolved": {
+    "physics_features": true,
+    "physics_channels": 3,
+    "token_width": "3m",
+    "input_projection": "405->128",
+    "positional_encoding": "sinusoidal, max length 1024",
+    "per_channel_standardisation": "statistics filled by fit() from the train split only",
+    "manifest_overrides_physics": false
+  },
+  "observed": {
+    "num_measurements": 135,
+    "num_measurements_source": "data_cache/ieee57_fix001.npz:window.shape[2]",
+    "ch_mu_shape": [
+      405
+    ],
+    "proj_shape": [
+      135,
+      135
+    ],
+    "input_proj_weight_shape": [
+      128,
+      405
+    ],
+    "pos_pe_shape": [
+      1,
+      1024,
+      128
+    ],
+    "tt_core_shapes": [
+      [
+        1,
+        202,
+        32
+      ],
+      [
+        32,
+        404,
+        32
+      ],
+      [
+        32,
+        808,
+        1
+      ]
+    ]
+  },
+  "resolving_chain": [
+    "code/baselines/_sequence.py:104  .get('physics_features', True) -- default true",
+    "code/baselines/_sequence.py:114  physics_channels = 3 when H is supplied",
+    "code/baselines/_sequence.py:118-119  in_dim = physics_channels * num_measurements",
+    "code/baselines/_sequence.py:160-161  Linear(in_dim, hidden) -- the 3m->128 projection",
+    "manifest.json config.baselines.sequence has no physics_features key -- no override",
+    "state.pt buffers._ch_mu is 3m wide -- the width the baked model used"
+  ]
+}

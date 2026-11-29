@@ -1,0 +1,6 @@
+intact    overall=0.9993  random=1.0000  stealthy=0.9981  redist=0.9998  fpr=0.0102
+permuted  overall=0.9363  random=0.9938  stealthy=0.8816  redist=0.9337  fpr=0.9942
+sparse    overall=0.9993  random=1.0000  stealthy=0.9981  redist=0.9998  fpr=0.0102
+both      overall=0.9356  random=0.9921  stealthy=0.8830  redist=0.9320  fpr=0.9956
+time-order dependence (stealthy): +0.1164 AUC
+sparse-pairing dependence (stealthy): +0.0000 AUC

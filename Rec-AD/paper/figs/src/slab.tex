@@ -1,0 +1,28 @@
+%% Shared look for the two schematics: Okabe-Ito palette plus an isometric slab.
+%% Included by fig_frontends.tex and fig_lookup.tex so the two figures cannot
+%% drift apart visually. Colours are the same ones make_figures.py uses for the
+%% data series: blue = dense, vermillion = TT.
+\definecolor{denseblue}{HTML}{0072B2}
+\definecolor{ttorange}{HTML}{D55E00}
+
+% \slab{x}{y}{w}{h}{dx}{dy}{colour}
+% Isometric box: front face (w x h) at (x,y), depth (dx,dy); three shaded faces.
+\newcommand{\slab}[7]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \fill[#7!65,draw=black,line width=\figlw]
+      (#3,0) -- (#3+#5,#6) -- (#3+#5,#4+#6) -- (#3,#4) -- cycle;
+    \fill[#7!45,draw=black,line width=\figlw]
+      (0,#4) -- (#5,#4+#6) -- (#3+#5,#4+#6) -- (#3,#4) -- cycle;
+    \fill[#7!10,draw=black,line width=\figlw]
+      (0,0) rectangle (#3,#4);
+  \end{scope}}
+
+% --- type and stroke sizes, matched to make_figures.py -----------------------
+% Result figures (paper/figs/make_figures.py) use 6.9 pt body, 6.3 pt ticks and
+% 0.45 pt spines.  These macros give the two schematics the same numbers instead
+% of LaTeX's \scriptsize/\footnotesize, which depend on the document base size and
+% on how far the PDF is later scaled into the column.
+\newcommand{\figfont}{\fontsize{6.9}{8.3}\selectfont}
+\newcommand{\figfontal}{\fontsize{6.3}{7.6}\selectfont}
+\newcommand{\figfonthead}{\fontsize{7.0}{8.4}\selectfont\bfseries}
+\newcommand{\figlw}{0.45pt}

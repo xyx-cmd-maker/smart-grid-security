@@ -1,0 +1,177 @@
+{
+  "endpoint": "paired test-split AUC difference, TT minus dense",
+  "protocol": "test split (split == 2) of code/data_cache/ieee57_fix001.npz; benign class as negative; mid-ranks for ties; both arms of a seed share the split and the seed but are trained separately",
+  "n_seeds": 5,
+  "n_test": 4500,
+  "per_seed": [
+    {
+      "seed": 0,
+      "n_test": 4500,
+      "n_benign": 2257,
+      "auc_dense_random": 1.0,
+      "auc_tt_random": 1.0,
+      "diff_random": 0.0,
+      "n_random": 752,
+      "auc_dense_stealthy": 0.9980572810223559,
+      "auc_tt_stealthy": 0.9991658216889864,
+      "diff_stealthy": 0.0011085406666304642,
+      "n_stealthy": 759,
+      "auc_dense_load_redistribution": 0.9997542557338311,
+      "auc_tt_load_redistribution": 0.9996658846430413,
+      "diff_load_redistribution": -8.837109078985161e-05,
+      "n_load_redistribution": 732
+    },
+    {
+      "seed": 1,
+      "n_test": 4500,
+      "n_benign": 2257,
+      "auc_dense_random": 1.0,
+      "auc_tt_random": 1.0,
+      "diff_random": 0.0,
+      "n_random": 752,
+      "auc_dense_stealthy": 0.9994004890654926,
+      "auc_tt_stealthy": 0.9977648224262622,
+      "diff_stealthy": -0.0016356666392304264,
+      "n_stealthy": 759,
+      "auc_dense_load_redistribution": 0.9995333280068567,
+      "auc_tt_load_redistribution": 0.99956601320482,
+      "diff_load_redistribution": 3.268519796328917e-05,
+      "n_load_redistribution": 732
+    },
+    {
+      "seed": 2,
+      "n_test": 4500,
+      "n_benign": 2257,
+      "auc_dense_random": 1.0,
+      "auc_tt_random": 1.0,
+      "diff_random": 0.0,
+      "n_random": 752,
+      "auc_dense_stealthy": 0.9992417091490505,
+      "auc_tt_stealthy": 0.9998639863215772,
+      "diff_stealthy": 0.0006222771725267195,
+      "n_stealthy": 759,
+      "auc_dense_load_redistribution": 0.9997161230028738,
+      "auc_tt_load_redistribution": 0.9999207081308666,
+      "diff_load_redistribution": 0.00020458512799281792,
+      "n_load_redistribution": 732
+    },
+    {
+      "seed": 3,
+      "n_test": 4500,
+      "n_benign": 2257,
+      "auc_dense_random": 1.0,
+      "auc_tt_random": 1.0,
+      "diff_random": 0.0,
+      "n_random": 752,
+      "auc_dense_stealthy": 0.9987589481531035,
+      "auc_tt_stealthy": 0.99971454640022,
+      "diff_stealthy": 0.0009555982471164404,
+      "n_stealthy": 759,
+      "auc_dense_load_redistribution": 0.9995781188336953,
+      "auc_tt_load_redistribution": 0.9993614280768272,
+      "diff_load_redistribution": -0.0002166907568681431,
+      "n_load_redistribution": 732
+    },
+    {
+      "seed": 4,
+      "n_test": 4500,
+      "n_benign": 2257,
+      "auc_dense_random": 1.0,
+      "auc_tt_random": 1.0,
+      "diff_random": 0.0,
+      "n_random": 752,
+      "auc_dense_stealthy": 0.998589660742191,
+      "auc_tt_stealthy": 0.9995516802359283,
+      "diff_stealthy": 0.0009620194937373094,
+      "n_stealthy": 759,
+      "auc_dense_load_redistribution": 0.9994473780418419,
+      "auc_tt_load_redistribution": 0.9996919117451233,
+      "diff_load_redistribution": 0.0002445337032813688,
+      "n_load_redistribution": 732
+    }
+  ],
+  "per_family": {
+    "random": {
+      "mean_diff": 0.0,
+      "sd_diff": 0.0,
+      "min_diff": 0.0,
+      "max_diff": 0.0,
+      "max_abs_diff": 0.0,
+      "mean_auc_dense": 1.0,
+      "mean_auc_tt": 1.0
+    },
+    "stealthy": {
+      "mean_diff": 0.0004025537881561014,
+      "sd_diff": 0.0011532452469164122,
+      "min_diff": -0.0016356666392304264,
+      "max_diff": 0.0011085406666304642,
+      "max_abs_diff": 0.0016356666392304264,
+      "mean_auc_dense": 0.9988096176264387,
+      "mean_auc_tt": 0.9992121714145948
+    },
+    "load_redistribution": {
+      "mean_diff": 3.5348436315896235e-05,
+      "sd_diff": 0.0001944459454783126,
+      "min_diff": -0.0002166907568681431,
+      "max_diff": 0.0002445337032813688,
+      "max_abs_diff": 0.0002445337032813688,
+      "mean_auc_dense": 0.9996058407238199,
+      "mean_auc_tt": 0.9996411891601358
+    }
+  },
+  "max_abs_paired_diff": 0.0016356666392304264,
+  "interpretation": "the two frontends rank the test windows within 0.0017 AUC of each other on every family; the raw maximum is 0.0016356666, which rounds to 0.00164",
+  "generated_at": "2026-11-26T19:37:32.149072+08:00",
+  "sources": [
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\scores.npz",
+      "sha256": "936dcf3d107f615ed9467af6da3237e38f1cd29b2748ff481f30027616a8a6df",
+      "bytes": 41119
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_tt_offset\\scores.npz",
+      "sha256": "f7e1181acc10cc149de4e981fbdf78b30b8048367674de242e9c422499e1e30b",
+      "bytes": 41128
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s1\\bundle_per_column_dense\\scores.npz",
+      "sha256": "bc28f675f7ba549b5adfbcf9fa9a48977060cb07ddf5a06b41b49127e821c93f",
+      "bytes": 41168
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s1\\bundle_tt_offset\\scores.npz",
+      "sha256": "d537e78d4d09cd128d094804f2239748fe5a29948d15f9599f9e76c08208be59",
+      "bytes": 41004
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s2\\bundle_per_column_dense\\scores.npz",
+      "sha256": "31df17e723d2f130710cd3544e55234129bf4e01f845113fe43c7d818355928b",
+      "bytes": 40891
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s2\\bundle_tt_offset\\scores.npz",
+      "sha256": "f8aee54be84f2076bfa026286884cef9ee0001e93f462c83ac3a249d8c733484",
+      "bytes": 40638
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s3\\bundle_per_column_dense\\scores.npz",
+      "sha256": "3958df20a47dc46f90dcfa1915005d5298c9698637f8853dff21be7dacd71459",
+      "bytes": 41164
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s3\\bundle_tt_offset\\scores.npz",
+      "sha256": "899134556628e2b85956b441362fb88ec823cfc28c344c8881dbc8d17c95ea07",
+      "bytes": 40491
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s4\\bundle_per_column_dense\\scores.npz",
+      "sha256": "aff22b68bd3e10463f19b2d8521d627dedc65e2e4af6ef705668999e2e56b4be",
+      "bytes": 40632
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s4\\bundle_tt_offset\\scores.npz",
+      "sha256": "6d76da7a4af096395388c8af95f6bb0dd75616692ac6128bf2725f5afabdec66",
+      "bytes": 40776
+    }
+  ]
+}

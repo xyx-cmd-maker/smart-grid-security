@@ -1,0 +1,30 @@
+{
+  "question": "do the two TT lookup paths (_contract_all vs _contract_with_reuse) return the same tensor for the same table?",
+  "why": "the L3a timing comparison in diag_tt_path_57.py used two separately initialised models, so it did not test numerical agreement",
+  "data_file": "code\\data_cache\\ieee57_fix001.npz",
+  "protocol": {
+    "batch": 512,
+    "lookups": 4096,
+    "dim": 64,
+    "rank": 32,
+    "seed": 0,
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "torch": "2.9.0+cu129",
+    "python": "3.13.5",
+    "dtype": "torch.float32",
+    "one_model_two_paths": true
+  },
+  "output_shape": [
+    512,
+    64
+  ],
+  "output_abs_max": 0.003103806870058179,
+  "max_abs_diff": 6.984919309616089e-10,
+  "max_rel_diff": 0.004878048785030842,
+  "mean_abs_diff": 7.031719650996138e-11,
+  "n_exactly_equal": 7190,
+  "n_elements": 32768,
+  "bitwise_identical": false,
+  "created_at": "2026-11-26T17:07:12+0800"
+}

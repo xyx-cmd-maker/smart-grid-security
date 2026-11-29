@@ -55,7 +55,8 @@ class TTBag(nn.Module):
 
     def __init__(self, total_rows: int, dim: int, rank: int = 32) -> None:
         super().__init__()
-        self.bag = TTEmbeddingBag(num_rows=total_rows, dim=dim, rank=rank, mode="mean")
+        self.bag = TTEmbeddingBag(num_rows=total_rows, dim=dim, rank=rank, mode="mean",
+                                  reuse=False)
 
     def forward(self, ids: torch.Tensor) -> torch.Tensor:
         return self.bag(ids)

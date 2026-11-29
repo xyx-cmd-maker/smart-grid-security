@@ -1,0 +1,124 @@
+%% Fig. 1 -- the two frontends and the detector they feed.
+%% Facts and their sources (Section IV-C / V-B of main.tex, RQ1 bundle manifest):
+%%   cards = {256,135,57,32,32,32,32,1027612}, dim = 64, total_rows = 1028188
+%%   P_dense = 1028188*64 = 65804032,  P_TT = 446016,  r = (32,32,1)
+%%   padding 101^3 = 1030301 rows, (m_1,m_2,m_3) = (101,101,101), n = (2,4,8)
+%%   detector: 3-layer TransformerEncoder(d_model=128, nhead=4, ff=256)
+%%   token: [z_t ; r_t ; nu_t] in R^{3m} (baselines.sequence.physics_features
+%%   defaults to true and the bundle config does not override it), then a
+%%   Linear(3m,128) projection and a sinusoidal positional encoding.
+%% No path, hash or machine reference appears in the figure.
+\documentclass[border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\figfont,
+  >={Latex[length=1.3mm,width=0.85mm]},
+  every node/.style={inner sep=1.2pt},
+  bx/.style={draw=black,line width=0.6pt,fill=white,align=center,
+             inner sep=2.4pt},
+  armD/.style={bx,draw=denseblue,line width=1.1pt},
+  armT/.style={bx,draw=ttorange,line width=1.1pt},
+  cont/.style={draw=black,dashed,line width=0.45pt,inner sep=3.0pt},
+  ar/.style={->,line width=0.6pt},
+  lab/.style={inner sep=1pt},
+]
+\input{slab.tex}
+
+% ================================================== sparse input (left)
+\node[bx,text width=2.55cm,minimum height=1.90cm] (C) at (1.52,1.55) {%
+  \textbf{sparse input}\\[1pt]
+  8 categorical columns\\
+  $\sum_j\kappa_j=N$\\
+  $=1{,}028{,}188$\\
+  $d=64$};
+
+% ============================================== the two frontends (icons)
+% dense arm: eight separate tables, drawn as a stack of eight slabs
+\node[armD,minimum width=2.90cm,minimum height=2.75cm] (D) at (4.95,1.55) {};
+\foreach \s in {0,...,7} {
+  \slab{3.95}{1.88+\s*0.125}{1.55}{0.070}{0.22}{0.13}{denseblue}
+}
+\node[lab] at (4.72,1.62) {\textcolor{denseblue}{\textbf{dense arm}}};
+\node[lab] at (4.72,1.32) {$8$ tables, $E_j\in\mathbb{R}^{\kappa_j\times64}$};
+\node[lab] at (4.72,1.02) {$P_{\mathrm{dense}}=65{,}804{,}032$};
+
+% TT arm: one table expressed by three cores (equal width: the width of a
+% core in this drawing does not encode its parameter count)
+\node[armT,minimum width=3.00cm,minimum height=2.75cm] (T) at (8.60,1.55) {};
+\slab{7.62}{2.05}{0.56}{0.55}{0.20}{0.12}{ttorange}
+\slab{8.32}{2.05}{0.56}{0.55}{0.20}{0.12}{ttorange}
+\slab{9.02}{2.05}{0.56}{0.55}{0.20}{0.12}{ttorange}
+\node[lab] at (7.90,1.93) {$G_1$};
+\node[lab] at (8.60,1.93) {$G_2$};
+\node[lab] at (9.30,1.93) {$G_3$};
+\node[lab] at (8.60,1.60) {\textcolor{ttorange}{\textbf{TT arm}}};
+\node[lab] at (8.60,1.30) {$\tilde{N}=101^{3}$, $n=(2,4,8)$};
+\node[lab] at (8.60,1.03) {$r=(32,32,1)$, row $\mathrm{off}_j\!+\!i$};
+\node[lab] at (8.60,0.76) {$P_{\mathrm{TT}}=446{,}016$};
+
+\node[cont,fit=(D)(T),
+      label={[lab,font=\figfont\itshape]above=1.5pt:frontend: the only architectural difference between the arms}] (F) {};
+
+% ==================================================== pooling and detector
+\node[bx,text width=1.35cm,minimum height=1.30cm] (P) at (11.55,1.55) {%
+  mean\\[1pt]pool\\[2pt]
+  $e\in\mathbb{R}^{64}$};
+
+\node[bx,line width=1.0pt,text width=2.95cm,minimum height=3.25cm] (S) at (14.35,1.95) {%
+  \textbf{detector}\\[1pt]
+  \emph{same architecture}\\[1pt]
+  \emph{trained separately}\\[3pt]
+  3-layer Transformer\\
+  encoder\\
+  $d_{\mathrm{model}}=128$,\ ff $256$\\[3pt]
+  pool (mean, max, std),\\
+  head on $[\text{pooled};e]$};
+
+\node[bx,text width=1.45cm,minimum height=0pt] (O) at (16.90,1.55) {%
+  alarm iff\\[2pt]
+  $\hat{y}>\theta$};
+
+% ------------------------------------- temporal branch: the three channels
+\node[bx,text width=1.95cm,minimum height=0pt] (W) at (1.30,4.62) {%
+  window: $T=8$\\
+  $\mathbf{z}_t\in\mathbb{R}^{m}$};
+
+\node[bx,minimum width=2.80cm,minimum height=0.95cm] (Ch) at (4.30,4.62) {};
+\slab{3.34}{4.34}{0.50}{0.44}{0.17}{0.10}{denseblue}
+\slab{4.05}{4.34}{0.50}{0.44}{0.17}{0.10}{denseblue}
+\slab{4.76}{4.34}{0.50}{0.44}{0.17}{0.10}{denseblue}
+\node[lab,anchor=north] at (4.30,4.02)
+  {$[\mathbf{z}_t;\ \mathbf{r}_t;\ \boldsymbol{\nu}_t]\in\mathbb{R}^{3m}$};
+\node[lab,anchor=north] at (4.30,3.74)
+  {\figfontal\itshape per-channel, train-split statistics};
+
+\node[bx,text width=2.60cm,minimum height=0.95cm] (Pr) at (8.05,4.62) {%
+  linear $3m\to128$\\[1pt]
+  $+$ positional encoding};
+
+% The projected token enters the detector through its LEFT edge, the same edge
+% the mean-pool arrow uses; only the y differs, so the two entries read as two
+% inputs to one block rather than one input to the top and one to the side.
+% The point is expressed relative to S.west, so it stays on that edge if the
+% box is ever resized.
+\coordinate (Sin) at ([yshift=0.80cm]S.west);
+
+\draw[ar] (W) -- (Ch);
+\draw[ar] (Ch) -- (Pr);
+\draw[ar] (Pr.east) -- (Sin);
+
+% --------------------------------------------------------------- arrows
+\draw[ar] (C) -- (F);
+\draw[ar] (F.east) -- (P);
+\draw[ar] (P) -- (S);
+\draw[ar] (S.east |- O) -- (O);
+
+\end{tikzpicture}
+\end{document}

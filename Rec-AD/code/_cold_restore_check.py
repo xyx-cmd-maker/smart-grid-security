@@ -85,10 +85,20 @@ def main() -> int:
         "print('IMPORT_OK', m['impl'], m['schema_version'], len(m['cards_hash']))"
     )
     proc = subprocess.run([sys.executable, "-c", probe], cwd=str(dest), env=env,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    # 2026-11-29: a restored tree that has every file but cannot compute the numbers
+    # is not a cold restore.  Run the gate *inside* the restored tree; it needs only
+    # the standard library, so this works on a bare machine too.
+    gate = subprocess.run([sys.executable, str(dest / "paper" / "figs" / "verify_numbers.py"),
+                           "--allow-deferred-checkpoints"],
+                          cwd=str(dest), capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    gate_out = (gate.stdout or "").strip().splitlines()
+    gate_ok = gate.returncode == 0 and any(ln.startswith("RESULT: PASS") for ln in gate_out)
     t1 = datetime.now().astimezone()
 
-    ok = not mismatched and not missing and proc.returncode == 0
+    ok = (not mismatched and not missing and proc.returncode == 0
+          and gate_ok)
     receipt = {
         "receipt_type": "cold_restore_check",
         "tested_at": t0.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -107,12 +117,21 @@ def main() -> int:
         "excluded_hashes": excluded_hashes,
         "import_returncode": proc.returncode,
         "import_stdout": proc.stdout.strip(),
-        "import_stderr": proc.stderr.strip()[:2000],
+        "import_stderr": (proc.stderr or "").strip()[:2000],
+        "gate_returncode": gate.returncode,
+        "gate_ok": gate_ok,
+        "gate_deferred": [ln.split("expected:", 1)[1].strip()
+                          for ln in gate_out if ln.startswith("expected:")][:1],
+        "gate_stdout_tail": gate_out[-3:],
+        "gate_stderr": (gate.stderr or "").strip()[:2000],
         "result": "PASS" if ok else "FAIL",
     }
     print(f"  entries={len(entries)} mismatch={len(mismatched)} missing={len(missing)} "
           f"excluded={len(excluded)} import={proc.returncode}")
     print(f"  import stdout: {proc.stdout.strip()}")
+    print(f"  gate in restored tree: exit={gate.returncode} ok={gate_ok}")
+    for ln in gate_out[-2:]:
+        print(f"    {ln}")
     if mismatched:
         print(f"  MISMATCH {mismatched[:5]}")
     if missing:

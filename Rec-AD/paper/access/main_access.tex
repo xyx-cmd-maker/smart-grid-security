@@ -1,0 +1,1434 @@
+%% AUTO-GENERATED from paper/main.tex by paper/build_access.py
+%% Class and preamble follow the publisher's own access.tex.
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{url}
+
+\makeatletter
+\AtBeginDocument{\DeclareMathVersion{bold}
+\SetSymbolFont{operators}{bold}{T1}{times}{b}{n}
+\SetSymbolFont{NewLetters}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathrm}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathit}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathbf}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathtt}{bold}{OT1}{pcr}{b}{n}
+\SetSymbolFont{symbols}{bold}{OMS}{cmsy}{b}{n}
+\renewcommand\boldmath{\@nomath\boldmath\mathversion{bold}}}
+\makeatother
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\graphicspath{{../figs/}}
+
+\setlength{\emergencystretch}{6em}
+\begin{document}
+
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2026.XXXXXXX}
+
+\title{TT-Former: Tensor-Train Compressed Embeddings for False Data Injection
+Detection in Smart Grids}
+
+\author{\uppercase{Yuxuan Xia}\authorrefmark{1}, AND
+\uppercase{Yunfeng Li}\authorrefmark{1}}
+
+\address[1]{Shenzhen Polytechnic University, Shenzhen, China
+(e-mail: xxx@szpu.edu.cn)}
+
+\tfootnote{Manuscript received XX Month 2026; revised XX Month 2026; accepted
+XX Month 2026. Date of publication XX Month 2026; date of current version
+XX Month 2026. (Placeholder: funding, membership grades and the e-mail
+addresses are to be completed before submission.)}
+
+\markboth{Author \headeretal: TT-Former for FDI Detection}
+{Author \headeretal: TT-Former for FDI Detection}
+
+\corresp{Corresponding author: Yunfeng Li (e-mail: xxx@szpu.edu.cn).}
+
+\begin{abstract}
+A learned detector for false data injection (FDI) attacks must embed the bus
+identifier of every measurement, and that table accounts for almost all of the
+model's tensor payload. We build TT-Former, a detector that replaces the table
+with a tensor-train (TT) factorization and leaves the encoder, the training
+procedure and the decision rule unchanged. Across a transformer, an LSTM and a
+convolutional encoder, the payload falls to 2.4--4.2\,MiB, a $60.2$--$106.6$-fold
+reduction from the dense payload, and peak inference memory from 522--541 to
+23--42\,MiB. We then measure what that compression costs at detection time, on
+paired runs over simulated IEEE 57-bus grids. Across five paired seeds the
+test-split AUC moves by at most $0.0017$, and the stealthy detection rate at a
+$1\%$ false-alarm rate by $-0.18$ percentage points (95\% interval
+$[-1.43,+1.06]$). The cost sits in the lookup rather than in the factorization:
+one embedding step takes $1.20$--$1.42$ times the dense time, while the training
+loop takes $0.76$--$1.19$ times. What the compression buys is footprint; what it
+costs is lookup time.
+\end{abstract}
+
+\begin{keywords}
+Compression, convolutional neural network, deployment cost, false data
+injection (FDI), LSTM, smart grid security, tensor-train decomposition,
+transformer.
+\end{keywords}
+
+\titlepgskip=-21pt
+
+\maketitle
+
+\section{Introduction}
+\PARstart{S}{tate} estimation is the core of transmission-system
+operation, and the bad-data detection (BDD) stage that guards it is a
+residual test: the estimate mismatch is compared against a threshold derived
+from the measurement noise covariance. Liu \emph{et al.} showed that an
+attacker who knows the measurement matrix $H$ can inject a vector lying in
+the column space of $H$ and leave the residual test statistically unchanged
+\cite{liu2009fdia}. This ``stealthy'' construction, usually written
+$\mathbf{a}=H\mathbf{c}$, is now the standard threat model of the field. A decade of
+work has grown around it on both sides: on the attack side, where the
+construction and its variants are studied \cite{sun2020stealth}, and on the
+detection side \cite{yin2022powerfdnet,zhu2024fllf,lu2026picl}.
+
+Two consequences of that threat model matter for what follows. First,
+detectors that read a single snapshot cannot separate a stealthy injection
+from a legitimate state change: the two are indistinguishable in the
+measurement residual by construction, not by implementation defect. Second,
+detectors that read a short trajectory can separate them~\cite{page1954cusum},
+because a legitimate state moves by a bounded step per sample while an injection
+displaces the apparent state at once. The temporal channel therefore works.
+The phrase ``works'', however, is only meaningful with the amplitude attached,
+since the separation is a function of how far the injection moves the state
+relative to the benign step size.
+
+Independently of the attack model, learned detectors carry a deployment cost
+that is dominated by their input representation. Categorical fields (bus
+identifier, measurement identifier, time bucket, quantized value bin) are
+embedded as tables whose row count is the product of the field cardinalities,
+and these tables are frequently the largest object in the model
+\cite{naumov2019deep,li2024embedding}. Tensor-train decomposition, which
+factorizes a high-dimensional array into a chain of small cores
+\cite{oseledets2011tensor}, is a common remedy~\cite{yin2021tt,kwon2021tensor}
+and is what the detection
+framework used here employs \cite{li2025recad}.
+
+The compression that results is almost always reported as a parameter ratio.
+That ratio answers a question about the model, not about the deployment.
+When the same model is serialized into the artifact that a device actually
+loads, the ratio changes; when the same embedding is executed per step, it
+changes again, and in the training loop its sign depends on what dominates the
+step. In the model studied here the parameter ratio is $147.54\times$, the
+artifact ratio is $53.27\times$, the per-step embedding costs $1.26$--$1.42\times$
+more, and the fit loop shows no systematic slowdown ($0.28$--$1.02\times$ across
+five seeds, the slowest seed $2\%$ over).
+We therefore treat these as separate measurements, each with its own protocol.
+This is the first
+research question of the paper, and it is a question about accounting, not
+about detection accuracy.
+
+The second research question comes from the temporal channel. Papers that use
+it (including the framework we build on) report separation at a single generator
+setting. A single setting cannot distinguish ``the channel separates stealthy
+attacks'' from ``the channel separates them at this amplitude''. We therefore
+sweep the amplitude and report the resulting curve with three seeds, and state
+where a working criterion is crossed.
+
+The two questions relate in a specific way. They share a
+data pipeline, a threat model and a measurement discipline, and they are
+joined by one measured quantity: whether the compressed frontend changes what
+the detector detects. The five paired runs behind the cost accounting also
+carry test scores for both arms, and on those the ranking of test windows
+differs by at most $0.0017$ in AUC over three attack families, while the
+detection rate at a fixed $1\%$ operating point differs by $-0.2$ percentage
+points with a $95\%$ interval of $[-1.4,+1.1]$
+(Section~\ref{sec:cost-detection}). Beyond it the two questions remain adjacent
+rather than unified: the cost study concerns the input representation, and the
+amplitude study concerns a closed-form statistic that does not use a learned
+model at all.
+
+\subsection*{Contributions}
+\begin{enumerate}
+\item A three-level cost accounting for TT-compressed embeddings in an FDI
+      detector, in which parameter count, serialized artifact and runtime are
+      measured under one matched configuration and reported separately (Section
+      \ref{sec:cost}).
+\item A paired measurement of whether the compressed frontend changes what is
+      detected, on the same five runs that produce the cost numbers: the two
+      arms rank the test windows within $0.0017$ AUC of each other over three
+      attack families, and the detection-rate difference at a $1\%$ operating
+      point is reported as an interval rather than a verdict
+      (Section~\ref{sec:cost-detection}).
+\item TT-Former, a detector that pairs a transformer encoder with the
+      tensor-train embedding table, evaluated against the two alternative
+      encoders on one split. The table compresses by $147.54\times$ in all
+      three because it is the same table, the model payload by $60.2$ to
+      $106.6\times$ depending on how much non-embedding body it carries,
+      and the AUC moves by $+0.0001$ to $+0.0004$ (Section~\ref{sec:arch}).
+\item An amplitude-resolved measurement of the temporal detection channel on
+      the IEEE 118-bus case with three seeds, which places the crossing of a
+      $0.95$ working criterion in $(1.0,1.5]$ and shows the spatial statistic
+      to be flat at chance across the whole range (Section~\ref{sec:amp}).
+\item Archived artifacts, effective configurations and provenance records for
+      every reported analysis (simulation inputs, both trained bundles, per-cell
+      statistics and the generator of each figure and table), with per-run
+      execution receipts where the run was instrumented, so that the reported
+      numbers can be rebuilt from the released materials rather than taken from
+      the text (Section~\ref{sec:protocol}).
+\end{enumerate}
+
+\subsection*{What this paper does not claim}
+We do not claim that the TT frontend is equivalent to the dense one. At a
+fixed $1\%$ operating point the paired difference is $-0.18$ percentage points
+with a $95\%$ interval of $[-1.43,\,+1.06]$ percentage points. The interval
+excludes losses larger than about $1.43$ percentage points but does not exclude
+a loss of, say, $1.4$ points: it is a two-sided interval around a small negative
+mean, not a one-sided bound. It also quantifies training-seed variation on one
+fixed train/validation/test split, not split-to-split or event-to-event
+variation. A $1\%$ non-inferiority margin is therefore not established with five
+paired seeds. What
+is established is that the two frontends rank the test windows within
+$0.0017$ AUC of each other, and that the operating-point cost of compression
+is bounded in the interval we report rather than assumed away: we claim
+neither that compression is free in detection nor that it is preferable on
+accuracy grounds. The attack model $\mathbf{a}=H\mathbf{c}$ is used because
+it is the field's standard assumption, not as a contribution. All measurement
+data in this paper are simulation data produced with a power-system analysis
+package; none of it is field data.
+
+\section{Related Work}
+\subsection{Stealthy FDI attacks and their detection}
+The construction of an unobservable injection was given in
+\cite{liu2009fdia} and has since been studied under AC state estimation and
+with partial knowledge of the network \cite{sun2020stealth}. Detection
+approaches fall into three families. Model-based methods test the measurement residual or a
+low-dimensional projection of it. Learning-based methods train a classifier
+or an autoencoder on labeled or reconstructed measurements; PowerFDNet
+\cite{yin2022powerfdnet} is a representative deep model for AC transmission
+systems, and FLLF \cite{zhu2024fllf} targets a lightweight location detector.
+Contrastive and physics-informed variants have recently been evaluated across
+attack families under a single protocol \cite{lu2026picl}. The last of these
+is the closest prior work to the reporting style used here, and it is the
+reason we do not present per-family reporting as a contribution: evaluating
+several families under one protocol is, by now, an evaluation practice rather
+than a novelty.
+
+A recurring pattern in the papers this work builds on is that detection
+performance is reported at one operating point: one attack magnitude, one
+false-alarm rate, one grid case. The pattern is not a flaw in any individual
+paper; it is what a single-number performance table requires. What it cannot
+express is how quickly performance degrades when the setting moves, and that
+is the question Section~\ref{sec:amp} addresses with an explicit sweep.
+
+\subsection{Compressed embeddings}
+Tensor-train decomposition \cite{oseledets2011tensor} represents a
+high-order array as a chain of third-order cores and interpolates between the
+storage of a full tensor and the storage of a rank-constrained factorization.
+Its use for recommendation embeddings was established by TT-Rec
+\cite{yin2021tt}, which reports large parameter reductions at bounded
+accuracy loss, and by hardware--software co-design work that targets the
+resulting access pattern \cite{kwon2021tensor}; the design space is surveyed
+in \cite{li2024embedding}. Deep learning recommendation models
+\cite{naumov2019deep} are the setting in which these tables became the
+dominant memory consumer. What this literature reports is overwhelmingly a
+parameter ratio. What we do not find in that literature is a study that
+measures, on one matched dense/TT configuration, the parameter ratio, the
+serialized artifact ratio and the per-step ratio side by side; that comparison
+is the modest contribution of Section~\ref{sec:cost}.
+
+The distinction is not pedantic. A parameter count predicts the size of a
+materialized tensor; it does not predict the size of the file a device reads.
+Between the two sit a storage format, an index map, a padding decision and a
+set of bookkeeping files, and each of them can move the ratio. Whether they
+move it upward or downward is an empirical question, which is why we measure
+rather than argue.
+
+\subsection{Cost accounting and provenance}
+Deployment claims in this literature are usually single-number claims. We
+follow the practice of reporting the measurement protocol with the number
+(batch size, warm-up, number of timed steps, device), because a runtime
+ratio without a protocol is not reproducible. Section~\ref{sec:protocol} records the protocol behind each number, and the
+archived artifacts that accompany the paper are organized so that each
+quantity can be traced to the run that produced it.
+
+\subsection{Position relative to the framework extended here}
+An earlier description of this framework \cite{li2025recad} reports the
+parameter ratio as its compression result. That number is correct as a
+parameter ratio, and we retain it here as L1. The present paper adds the two
+levels that the earlier description did not report, and it measures them on
+the matched configuration rather than re-deriving them from the parameter count.
+We make the relationship explicit because two correct numbers for the same
+system, differing by a factor of $2.77$, are precisely the failure mode this
+paper is about: neither number is wrong, and a reader given only one of them
+cannot tell which question it answers. The contribution here is the
+separation and the measurement, not a correction.
+
+\section{System and Threat Model}
+\subsection{Measurement model and residual test}
+Let $\mathbf{z}\in\mathbb{R}^{m}$ be the measurement vector, $\mathbf{x}\in
+\mathbb{R}^{n}$ the state vector and $H\in\mathbb{R}^{m\times n}$ the
+measurement matrix. With additive noise $\mathbf{e}$,
+\begin{equation}
+\mathbf{z} = H\mathbf{x} + \mathbf{e}.
+\end{equation}
+The weighted least-squares estimate and its residual are
+\begin{equation}
+\hat{\mathbf{x}} = \arg\min_{\mathbf{x}}
+  \lVert \mathbf{z}-H\mathbf{x}\rVert_{W^{-1}}^{2},
+\qquad
+\mathbf{r} = \mathbf{z} - H\hat{\mathbf{x}},
+\end{equation}
+and BDD rejects when the test statistic $\lVert\mathbf{r}\rVert_{W^{-1}}^{2}$
+exceeds a $\chi^{2}$ threshold at a chosen false-alarm rate. In this paper we
+use the unweighted pseudo-inverse form, $\hat{\mathbf{x}}=H^{+}\mathbf{z}$,
+so that the statistic is a plain Euclidean norm; $W$ is not estimated. This
+choice is deliberate and its consequence is stated in Section~\ref{sec:limits}:
+it changes the absolute scale of the residual but not the structural property
+that Section III-B describes.
+
+\subsection{Stealthy injection}
+An injection $\mathbf{a}$ is unobservable to the residual test when it lies in
+the column space of $H$, i.e.\ $\mathbf{a}=H\mathbf{c}$ for some
+$\mathbf{c}\neq\mathbf{0}$: the corrupted measurement $H(\mathbf{x}+\mathbf{c})
++\mathbf{e}$ is then exactly the noise-free measurement of a legitimate state
+$\mathbf{x}+\mathbf{c}$, so $\mathbf{r}$ is unchanged \cite{liu2009fdia}.
+This is a property of the residual test, not of a particular detector
+implementation, and it is the reason a snapshot-only detector cannot be
+rescued by better training.
+
+\subsection{Attacker capability and scope}
+The attacker is assumed to know $H$ and to be able to modify an arbitrary
+subset of measurements, which is the standard assumption behind
+\cite{liu2009fdia}. We do not model attacks that change the topology, that
+require physical access to a substation, or that adapt to the detector. Those
+threats exist and are studied elsewhere \cite{sun2020stealth};
+including them would add dimensions to the amplitude sweep
+without serving either research question. The two questions are therefore
+evaluated on the threat model in which the field's detection literature
+already works.
+
+\subsection{Temporal dynamics}
+We model the state as a bounded random walk. Between consecutive snapshots,
+\begin{equation}
+\mathbf{x}_{t} = \mathbf{x}_{t-1} + \boldsymbol{\delta}_{t},
+\qquad
+\boldsymbol{\delta}_{t}\sim\mathcal{N}(\mathbf{0},\sigma^{2}I),
+\end{equation}
+with $\sigma$ the benign per-step, per-state-dimension standard deviation
+($0.02$ in all experiments reported here). A stealthy injection is applied as
+a step at a random position inside a window of $T=8$ snapshots: the apparent
+state moves by the injected vector at one instant and stays there. The
+quantity that varies across our sweep is the normalization constant applied to
+the injection \emph{before} the per-sample step mask, which we call the
+\emph{attack scale}. It is a property of the generator rather than of the
+realized injection: masking at a random position inside the window removes
+part of the injected energy, so the root-mean-square of the injection that
+actually ends up in the window is smaller than the nominal scale. We therefore
+measure the realized value instead of asserting it, and Table~\ref{tab:amp}
+reports both. The generator default is $1.5$; at a nominal scale of $1$ the
+realized injection into the window has RMS $0.680$ in the measurement space,
+whereas the benign random walk moves each state coordinate by a step of
+$\sigma=0.02$ in the state space. The two numbers are in different spaces and we
+do not form a ratio from them; the amplitude is swept rather than argued from
+either.
+
+\subsection{Questions and case assignment}
+RQ1: for one detector and one grid case, what does TT compression of the
+input embedding cost, measured as parameters, as a deployed artifact and as
+runtime? RQ2: over what range of attack scale does a temporal statistic
+separate stealthy attacks from benign windows, and does a spatial statistic
+separate them at all? The two questions are answered on different grid cases
+and are reported independently. RQ1 uses the 57-bus case because the full
+training protocol (five seeds, both frontends, artifact serialization) is
+affordable there at the largest vocabulary the framework supports; RQ2 uses
+the 118-bus case because the closed-form statistics scale with the number of
+buses and the larger case gives the attack model more room to be realistic.
+The assignment is a cost decision, not a ranking of the cases, and it is
+recorded because a reader comparing the two tables should know that they do
+not come from the same grid.
+
+\section{Tensor-Train Embeddings and Three Cost Levels}
+\label{sec:method}
+\subsection{Factorization}
+Let $E\in\mathbb{R}^{N\times d}$ be an embedding table with $N$ rows and
+width $d$. Pad $N$ to $\tilde{N}=\prod_{k=1}^{K}m_{k}$ and split the row
+index into $K$ modes, $i\mapsto(i_{1},\dots,i_{K})$ with $i_{k}\in\{1,\dots,
+m_{k}\}$; split the width as $d=\prod_{k=1}^{K}n_{k}$ and split the column
+index accordingly. Writing $\mathbf{i}=(i_{1},\dots,i_{K})$ and
+$\mathbf{j}=(j_{1},\dots,j_{K})$, the table entry is
+\begin{equation}
+E[\mathbf{i},\mathbf{j}] =
+\sum_{\alpha_{0},\dots,\alpha_{K}}
+\prod_{k=1}^{K} G_{k}[\alpha_{k-1},i_{k},j_{k},\alpha_{k}],
+\label{eq:tt}
+\end{equation}
+with $\alpha_{0}=\alpha_{K}=1$ and core ranks $r_{k}$. Each
+$G_{k}\in\mathbb{R}^{r_{k-1}\times m_{k}\times n_{k}\times r_{k}}$, so the
+parameter count is
+\begin{equation}
+P_{\mathrm{TT}} = \sum_{k=1}^{K} r_{k-1}\,m_{k}\,n_{k}\,r_{k},
+\qquad
+P_{\mathrm{dense}} = N\,d .
+\label{eq:params}
+\end{equation}
+
+\subsection{The instance measured here}
+The concatenated sparse vocabulary of the detector has $N=1{,}028{,}188$
+rows over eight categorical columns with cardinalities
+$\{256,135,57,32,32,32,32,1{,}027{,}612\}$, all with width $d=64$. The TT arm
+pads the row space to $\tilde{N}=101^{3}=1{,}030{,}301$, uses $K=3$ modes with
+$(m_{1},m_{2},m_{3})=(101,101,101)$, splits the width as $(n_{1},n_{2},n_{3})=(2,4,8)$ and uses ranks
+$r=(32,32,1)$. Substituting into \eqref{eq:params},
+\begin{equation}
+P_{\mathrm{TT}} = 1\!\cdot\!101\!\cdot\!2\!\cdot\!32
+ + 32\!\cdot\!101\!\cdot\!4\!\cdot\!32
+ + 32\!\cdot\!101\!\cdot\!8\!\cdot\!1
+ = 446{,}016 ,
+\end{equation}
+against $P_{\mathrm{dense}}=1{,}028{,}188\times64=65{,}804{,}032$. The
+parameter ratio is therefore $147.54\times$, and it is an algebraic identity
+given the factorization parameters, not an empirical observation: rerunning
+the model changes neither number. This is why the first row of
+Table~\ref{tab:cost} carries no dispersion. Any seed-to-seed variation in a
+reported compression ratio must come from a different level, and the rest of
+this section says which.
+
+\subsection{The two frontends and the offset contract}
+The dense arm keeps one embedding table per categorical column. The
+TT arm replaces the eight tables by a single TT table over the concatenated
+row space plus an offset buffer that maps each column's local index into that
+space. Both arms therefore see identical cardinalities and an identical
+column contract; a shared digest of that contract, recorded with every
+bundle, attests this. The two arms differ only in how the embedding lookup
+is realized, and Fig.~\ref{fig:frontends} shows the two frontends inside the
+model they sit in.
+
+The offset contract is the part of the design that makes the comparison fair,
+and it has one invariant. Concatenating the eight cardinalities
+gives exactly the number of rows of the shared table,
+$\sum_{j}\kappa_{j}=N$, where $\kappa_{j}$ is the cardinality of column $j$.
+A lookup for column $j$ with raw identifier $i$ reads row
+$\mathrm{off}_{j}+i$ of the shared table. Fig.~\ref{fig:lookup} contrasts the
+two realizations of that lookup: the dense arm reads a stored row, whereas the
+TT arm gathers one slice per core and contracts them. No row of the shared table is
+reachable from two different columns, so the TT arm has exactly the same
+addressable vocabulary as the dense arm: what it
+loses, if anything, is not reachability but the independence of the eight
+lookups, because one rank-constrained table now stores all of them. The two
+frontends therefore address the same vocabulary under the same column
+contract, while the TT arm has strictly smaller representational capacity:
+rank $(32,32,1)$ bounds the set of tables it can express, and the dense arm is
+the unconstrained end of that family. The bound is set by the mode products and
+not per mode: core $k$ splits both a row mode and a column mode, so the $k$-th
+rank obeys
+$r_{k}\le\min\bigl(\prod_{i\le k}m_{i}n_{i},\prod_{i>k}m_{i}n_{i}\bigr)$,
+which for the mode products $m_{k}n_{k}=(202,404,808)$ of this instance allows $r_{1}\le202$ and $r_{2}\le808$;
+the rank $(32,32,1)$ used here is below both. The capacity difference is stated
+here and not tested: Section~\ref{sec:cost} measures what the frontend costs,
+and Section~\ref{sec:cost-detection} separately measures whether it changes what
+is detected. The padding to
+$\tilde{N}=101^{3}$ adds $2{,}113$ unreachable rows ($0.21\%$ of $N$), which
+is negligible for storage and is the reason the artifact ratio is so close to
+the ratio of non-padded cores.
+
+Both arms end in the same head, and the decision it makes is the one drawn in
+the output block of Fig.~\ref{fig:frontends}: the head returns one scalar score
+$\hat{y}$ per window, and the detector raises an alarm iff
+$\hat{y}>\theta$, where $\theta$ is fixed per arm at the $99$th percentile of
+that arm's benign validation scores (Section~\ref{sec:protocol}) and is never
+re-tuned on the test split. The symbols $s$ and $\tau$ are reserved for the two
+closed-form statistics of Section~\ref{sec:stats} and are not the detector
+output.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_frontends.pdf}
+\caption{The two frontends and the detector architecture they share, for the
+instance measured in this paper. Both arms address the same vocabulary (the same
+eight cardinalities, the same width $d=64$, the same column contract) and both
+feed the same detector architecture, but they are trained separately: each seed
+trains one model per arm, so the two bundles are two independently trained
+models and not one model with a component swapped. Each timestep enters the
+detector as the measurement, residual and innovation triple of
+Section~\ref{sec:protocol}, projected from $3m$ to $d_{\text{model}}$; the
+dashed box marks the only architectural difference between the arms, and $\tau$
+is the 99th percentile of the benign validation scores. The three cost levels attach to
+different parts of this picture: L1 and L3a to the frontend, L2 and L3b to the
+whole bundle.}
+\label{fig:frontends}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_lookup.pdf}
+\caption{How one embedding row is obtained in the two frontends. (a) The dense
+arm reads a stored row. (b) The TT arm splits the flat row index into $K=3$
+mode indices, gathers one slice per core and contracts the slices over the
+ranks; the network is the diagram of \eqref{eq:tt}, with the boundary ranks
+$\alpha_{0}=\alpha_{3}=1$ omitted. Core shapes are
+$r_{k-1}\times m_{k}\times n_{k}\times r_{k}$ with $m_{k}=101$, $(n_{1},n_{2},n_{3})=(2,4,8)$
+and $r=(32,32,1)$. In (b) no row of the table exists in the deployed artifact;
+this is the structure whose per-step time is reported as level L3a in
+Table~\ref{tab:cost}.}
+\label{fig:lookup}
+\end{figure*}
+
+\subsection{Three cost levels}
+The rest of the paper uses three quantities and never confuses them.
+\begin{itemize}
+\item \textbf{L1: table parameters.} The count $P$ of \eqref{eq:params}.
+      It predicts memory \emph{if} the table is materialized, and nothing
+      else. It does not predict file size, load time or step time.
+\item \textbf{L2: deployed artifact.} The bytes and file count of the
+      serialized bundle: the checkpoint plus the metadata that makes it
+      verifiable. The archived bundle also carries the run's scores, and the
+      numbers below count the whole bundle, so the artifact ratio reported
+      here is the conservative one: counted on the checkpoint alone it is
+      larger. This is the quantity a deployment engineer budgets against flash
+      or disk.
+\item \textbf{L3: runtime.} Wall-clock per optimizer step on the embedding
+      module, and separately the wall-clock of the training loop itself, i.e.\ the epochs up to the selected checkpoint (validation, prediction and bundling are outside this level).
+\end{itemize}
+L3 has two sub-levels because they answer different questions: the component
+ratio isolates the lookup, the training-loop ratio includes every other
+component of the model. Both are reported in Section~\ref{sec:cost}; neither
+substitutes for the other, and neither substitutes for L1 or L2.
+
+The levels are not monotonically related in either direction. A
+factorization that shrinks L1 by two orders of magnitude can leave L2 nearly
+unchanged, if the cores are stored with alignment padding or if the
+bookkeeping files dominate; and it can move L3 in either direction. In the
+model measured here the per-step embedding costs a quarter to a half more while
+no seed's training loop is more than $2\%$ longer. Only measurement can say which of these
+happened, and a
+paper that reports one of them without saying which is not reporting a
+deployment cost.
+
+\section{Detection Statistics for the Amplitude Study}
+\label{sec:stats}
+For RQ2 the detector is replaced by closed-form statistics, so that the
+amplitude boundary is a property of the data and the attack model rather than
+of a trained model's capacity.
+\paragraph{Spatial statistic} For each sample (a window of $T=8$ snapshots),
+compute the least-squares state estimate $\hat{\mathbf{x}}_{t}=H^{+}
+\mathbf{z}_{t}$ and the residual $\mathbf{r}_{t}=\mathbf{z}_{t}-H
+\hat{\mathbf{x}}_{t}$ for every $t$, and average the residual norm over the
+window:
+\begin{equation}
+s = \frac{1}{T}\sum_{t=1}^{T}\lVert\mathbf{r}_{t}\rVert_{2}.
+\end{equation}
+\paragraph{Temporal statistic} Take the largest norm of the first difference
+of the estimated state within the window:
+\begin{equation}
+\tau = \max_{1\le t<T}\lVert\hat{\mathbf{x}}_{t+1}-\hat{\mathbf{x}}_{t}
+\rVert_{2}.
+\end{equation}
+Both statistics are scored against benign windows with the rank-based area
+under the ROC curve, $\mathrm{AUC}=\Pr(\text{score}_{\text{attack}}>
+\text{score}_{\text{benign}})$, which is threshold-free and therefore does
+not require choosing an operating point. The working criterion used to define
+the operating range is $\mathrm{AUC}>0.95$; it is a reporting convention we
+choose, not a transition present in the data, and Section~\ref{sec:amp}
+reports the curve rather than only the crossing. The AUC is computed on
+8{,}000 requested samples per point, of which 7{,}999 are materialized and
+scored (4{,}000 benign and 1{,}333 stealthy, because the three attack
+families share the attack half in integer thirds), so the standard error under
+the null is at most
+about $0.0091$ for the class counts used here; differences smaller than that
+should not be read as structure.
+
+\subsection{Controls}
+Two controls make the amplitude result interpretable, and both are read from
+the same result files as the headline numbers.
+
+The first is a positive control for the pipeline. The random attack family
+(injections drawn without regard to the column space of $H$) separates
+from benign windows with $\mathrm{AUC}=1.000$ on the spatial statistic and
+$\mathrm{AUC}=1.000$ on the temporal statistic at each of the four grid scales.
+The statistics, the split and the scoring code therefore detect an attack that
+is detectable, which rules out the possibility that the flat spatial curve
+reported below is a property of a broken pipeline.
+
+The second is a negative control for the spatial channel. Under
+$\mathbf{a}=H\mathbf{c}$ the spatial statistic is at chance by construction,
+and it is observed at $0.500\pm0.013$ at all four scales. If it had separated,
+either the injection or the residual computation would be wrong. Its flatness
+is thus evidence that the experiment implements the threat model it claims to
+implement, not evidence that the channel failed.
+
+A negative control of this kind is what distinguishes a measured boundary from
+an absence of measurement. Without the positive control, a spatial AUC of
+$0.500$ is compatible with ``the attack is invisible'' and with ``the code
+does nothing''; with it, only the first reading survives.
+
+\section{Experimental Protocol}
+\label{sec:protocol}
+\subsection{Data}
+All measurements are simulation data. Bus cases, topology and the
+measurement matrix are built with \texttt{pandapower}
+\cite{thurner2018pandapower}; state trajectories are drawn from the random
+walk of Section III-D; injections are drawn for three families: random,
+stealthy ($\mathbf{a}=H\mathbf{c}$) and load redistribution. No field
+measurement, no public attack dataset and no recorded operational data are
+used. RQ1 uses the IEEE 57-bus case; RQ2 uses the IEEE 118-bus case. The
+generator writes the measurement matrix alongside every sample, so the
+residual statistics are computed from the same $H$ that produced the data
+rather than from a re-derived one.
+
+\subsection{RQ1 protocol}
+Five seeds $(0,1,2,3,4)$. Each seed trains both arms from the same split; the split is
+fixed by a recorded SHA-256 so that both arms see identical samples. Training
+uses Adam with learning rate $10^{-3}$, weight decay $10^{-4}$, batch size
+512, gradient clipping at $5.0$, and a budget of 20 epochs with early-stopping
+patience $4$; the runs stopped between epoch 7 and epoch 17 of that budget.
+The decision threshold is the 99th percentile of benign validation scores,
+i.e.\ a target false-alarm rate of $1\%$ fixed on validation and not
+re-tuned on test. Each timestep reaches the detector as three channels rather
+than as the raw measurement: the measurement $\mathbf{z}_t$, the residual
+$\mathbf{r}_t=\mathbf{z}_t-\mathbf{P}\mathbf{z}_t$ and the innovation
+$\boldsymbol{\nu}_t=\mathbf{z}_t-\mathbf{P}\mathbf{z}_{t-1}$, where
+$\mathbf{P}=HH^{+}$; the first innovation has no predecessor and falls back to
+the residual. The three $\mathbb{R}^{m}$ blocks are standardized per channel
+with statistics taken from the training split only, concatenated into one
+$\mathbb{R}^{3m}$ token and projected to $d_{\text{model}}=128$, after which a
+sinusoidal positional encoding is added. The detector is then a three-layer
+Transformer encoder (4 heads, feed-forward width 256, dropout 0.1) whose
+embedding frontend is the only architectural difference between the arms. Its pooled output
+(mean, maximum and standard deviation over the window) is concatenated with the
+64-dimensional pooled embedding and mapped to one logit by a two-layer head.
+
+Two protocol details are recorded because they are easy to get wrong in a
+comparison of this kind. First, the two arms share the data split and the
+seed, so that a difference between them cannot be a difference between
+samples. Second, the threshold is selected on validation only; the test split
+is never used to pick an operating point. Neither detail affects the cost
+numbers of Section~\ref{sec:cost}, which are properties of the serialized
+model, and both are what make the same runs usable for the detection
+comparison of Section~\ref{sec:cost-detection}: a matched split and a
+threshold that never sees the test data are the two conditions that
+comparison needs.
+
+\subsection{RQ2 protocol}
+Three seeds $(0,1,2)$ $\times$ four attack scales $\{0.3,0.7,1.0,1.5\}$, with 8{,}000
+requested samples per point (7{,}999 materialized, as the family split is
+integral), state step $\sigma=0.02$, window length $T=8$ and step
+injection. The twelve cells were executed as a single receipted run: each cell
+recorded its generator command, exit code and the SHA-256 of its temporary
+data file, the run recorded the repository, commit, process identity and
+environment, and the aggregate stderr of the twelve cells is empty. One cell
+(seed 0, scale 1.5) reproduces the previously archived result to four
+decimals and is used as the anchor that binds this execution to the earlier
+one. In addition, one single-seed sweep covers scales
+$\{0.05,0.1,0.2,0.5\}$ to show the low-amplitude tail; it is generated in a
+separate run and is marked as single-seed wherever it appears. The two sweeps
+draw from the same generator seed, so their values at the shared scale of $1.5$
+differ only by run-to-run execution variation: the tail is a separate execution
+with the same generator seed, not an independent replication, which is why the
+figure shows the two as two series rather than one.
+
+\subsection{Hardware and runtime protocol}
+\label{sec:hw}
+Runtime numbers were taken on an NVIDIA GeForce RTX 5060 Laptop GPU with
+8{,}151\,MiB of usable memory, \mbox{PyTorch} 2.11.0+cu128 and Python 3.14.4. The
+component benchmark uses batch size 512, 2 warm-up steps, 3 trials of 5 timed
+steps (15 timed steps in total) and reports the median; the measurement was
+repeated three times on separate runs, and the interval in Table~\ref{tab:cost}
+is the spread of those three repeats. These numbers
+describe this device and this implementation; they are not claims about
+substation-grade hardware, and no absolute latency target is asserted.
+
+\subsection{Reproducibility}
+The measurement protocol of every number in this paper is stated where the
+number appears: the device, batch size, warm-up and number of timed steps for
+the runtime figures; the seeds, split and early-stopping rule for the training
+runs; the sample count, window length and state step for the amplitude study.
+The simulation inputs, the trained bundles and the per-cell statistics are
+archived with the paper, and the figures are generated from those archives
+rather than drawn by hand, so the reported values can be re-derived from the
+released artifacts without access to the authors' machines.
+\section{RQ1: What TT Compression Costs}
+\label{sec:cost}
+Table~\ref{tab:cost} and Fig.~\ref{fig:cost} report the three levels for the
+matched configuration on the IEEE 57-bus case. Table~\ref{tab:seeds} reports the
+per-seed values, which show that the two structural levels are seed-invariant
+and that only the runtime level moves. Section~\ref{sec:arch} then repeats the
+comparison on three other detector architectures and finds that the artifact
+gain moves with the architecture while the observed detection changes stay
+small; that breadth check is not an equivalence test.
+
+\begin{table}[!t]
+\centering
+\caption{Three cost levels of one matched dense/TT configuration, IEEE 57-bus case. L1 is an
+algebraic identity given the factorization; L2 is a byte count of the
+serialized bundle; L3 is wall-clock on the device named in Section VI-D.}
+\label{tab:cost}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Quantity & dense & TT & ratio \\
+\midrule
+L1 table parameters            & 65{,}804{,}032 & 446{,}016   & $147.54\times$ \\
+L2 artifact bytes (4 files)    & 266{,}434{,}417 & 5{,}001{,}765 & $53.27\times$ \\
+\quad of which checkpoint       & 266{,}387{,}002 & 4{,}954{,}121 & $53.77\times$ \\
+L2 artifact file count         & 4 & 4 & $1.00\times$ \\
+L3a per-step embedding (ms)    & 7.19--7.80 & 9.41--10.53 & $1.26$--$1.42\times$ \\
+L3b fit-loop wall-clock (s)    & 54.4--85.8 & 23.8--55.6 & $0.28$--$1.02\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=6.98in]{fig_rq1_cost.pdf}
+\caption{The three cost levels of one matched dense/TT configuration, IEEE 57-bus
+case, on logarithmic axes; each panel carries its own unit. Parameter count
+drops by $147.54\times$, the serialized artifact by $53.27\times$, and per-step
+embedding time rises by $1.26$--$1.42\times$ across three repeats (the panel
+shows one of them). The embedding interval is the span of the three per-repeat
+paired ratios, not the ratio of the tabulated endpoints. The parameter ratio is
+$2.77\times$ the artifact ratio. Values are those of Table~\ref{tab:cost}.}
+\label{fig:cost}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Per-seed cost measurement, IEEE 57-bus case. The two structural
+levels vary only through alignment padding and bookkeeping bytes; the runtime
+levels are what move between seeds. A fit ratio below one means the TT arm's
+fit loop finished sooner than the dense arm's on the same seed.}
+\label{tab:seeds}
+\scriptsize
+\begin{tabular}{@{}ccccc c@{}}
+\toprule
+Seed & Epochs & dense fit (s) & TT fit (s) & Fit ratio & Bundle ratio \\
+\midrule
+0 & 13 & 57.35 & 42.58 & $0.74\times$ & 53.2681 \\
+1 & 7  & 85.80 & 23.80 & $0.28\times$ & 53.2694 \\
+2 & 14 & 62.12 & 45.44 & $0.73\times$ & 53.2733 \\
+3 & 17 & 54.42 & 55.63 & $1.02\times$ & 53.2749 \\
+4 & 12 & 84.93 & 39.50 & $0.47\times$ & 53.2717 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three observations follow from the tables, and each of them contradicts a
+reading that a single ratio would invite.
+
+First, the parameter ratio is not a deployment ratio. Materializing the dense
+table would cost $65.8$M parameters, but what a device loads is the
+serialized bundle, and that artifact compresses by $53.27\times$ rather than
+$147.54\times$. The gap is a factor of $2.77$, and the dominant mechanism is
+that the artifact is not only the embedding: $3.17$\,MB of both checkpoints is
+the transformer body, which neither arm changes, so the artifact ratio is
+bounded by the ratio of two quantities that both contain the same additive
+term (Section~\ref{sec:cost-ceiling}). Padding contributes far less: the
+shared vocabulary is padded to $1{,}030{,}301$ rows, $0.21\%$ above the true
+count, and both arms store four bytes per parameter. A paper that reports only
+$147.54\times$ is not wrong; it is answering a question about the model rather
+than about the artifact.
+
+Second, the artifact structure is unchanged, and this is seed-invariant.
+All five seeds produce four files per arm, and the bundle ratio varies only
+in the fourth decimal ($53.268$ to $53.275\times$), which is the variation of
+a few hundred bytes of manifest text across runs. Compression therefore does
+not buy artifact-count reduction, and any claim that it simplifies packaging
+would be unsupported by these bundles. Conversely, the stability across seeds
+means the L2 number needs no dispersion estimate in the main table: the
+per-seed spread is three orders of magnitude smaller than the effect.
+
+Third, the runtime levels do not follow the sign of the structural ones: the
+parameter count and the artifact both shrink, while the per-step embedding cost
+grows and the fit loop does not move systematically. Both runtime numbers are
+properties of the implementations compared. The TT lookup gathers, for
+each core, the slice belonging to each sample's row index and contracts the
+slices with \texttt{einsum}; at ranks $(32,32,1)$ and $(n_{1},n_{2},n_{3})=(2,4,8)$
+it materialises a per-sample slice of shape $r_{k-1}\times n_{k}\times r_{k}$
+for every core, which is why one embedding step costs $1.26$--$1.42\times$ the
+dense one across three repeats. That dependence is measurable. Timing the same
+architecture on the same input batch, but with the three arms separately initialised, so this is a timing
+comparison and not a numerical one, gives
+$1.20\times$ the dense lookup (a fourth run of the same protocol, marginally
+below the three repeats of Table~\ref{tab:cost}) when the per-sample slices
+are contracted in a chain of per-core batched \texttt{einsum} calls, and
+$574\times$ when they are contracted through a grouping path that loops in
+Python over the $479$ distinct prefixes of a step and its $4{,}096$ member rows.
+A separate check evaluates one model twice, once per path, on the same $4{,}096$
+lookups: the two frontend outputs of shape $512\times64$ differ by at most
+$7.0\times10^{-10}$, against a largest component of $3.1\times10^{-3}$, i.e.\ by
+two single-precision epsilons. With a mean
+group size of $8.6$ rows the grouping path never repays its per-group overhead,
+so its cost is a property of that implementation and not of the rank. The fit loop shows no systematic slowdown: the ratio ranges over
+$0.28$--$1.02\times$ across the five seeds, so the worst seed pays $2\%$ more and
+the best finishes in a quarter of the dense arm's time. The
+mechanism is the shared optimizer: both arms use one update rule, and that
+update touches $147.54\times$ fewer embedding parameters in the TT arm, because
+the dense table receives a dense gradient (the default of
+\texttt{nn.EmbeddingBag}), kept here so that the two arms differ in the frontend
+and in nothing else. Neither runtime number is evidence about the TT
+decomposition itself; together they show that the cost of a TT frontend is a
+property of two implementations, which a parameter ratio cannot express. Fig.~\ref{fig:impl}
+shows the two paths on one ratio axis.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_impl_contrast.pdf}
+\caption{Per-step embedding cost of the same TT table under two contraction
+paths, as a ratio to the dense lookup measured in the same run. Ranks
+$(32,32,1)$, batch $512$, $15$ timed steps after two warm-up steps in three
+trials of five, reported as the median of the $15$, IEEE 57-bus, device of
+Section~\ref{sec:hw}. The four circles are
+four runs of the protocol with the per-core batched \texttt{einsum} path:
+$1.42$, $1.31$ and $1.26$ are the three repeats behind
+Table~\ref{tab:cost}, and a fourth run gives $1.20$. The diamond is the grouping
+path, which loops in Python over the $479$ distinct prefixes of a step and their
+$4{,}096$ member rows, and costs $574\times$. The table is the same
+$147.54\times$ compression in both cases, and each ratio is formed inside its
+own run, so the axis does not depend on the absolute speed of any one run: the
+cost is a property of the implementation and not of the rank.}
+\label{fig:impl}
+\end{figure}
+
+The per-seed fit ratio also explains why the training-loop number is reported as
+a range rather than a point. Normalising by the epochs a run completes, the TT
+arm costs $3.25$--$3.40$\,s per epoch in every seed, while the dense arm ranges
+over $3.20$--$12.26$\,s per epoch. The spread in the ratio is therefore the
+dense arm's own variance, not a property of compression: reporting a single
+training-overhead figure would report that variance as if it were an effect.
+
+We draw one practical conclusion. For an FDI detector of this shape, TT
+compression is a storage argument that turns out not to be a compute tax
+either: it reduces the deployed artifact from 266{,}434{,}417 to
+5{,}001{,}765 bytes at unchanged artifact structure, it costs a quarter to a
+half more per embedding step, and no seed's training loop is more than $2\%$
+longer.
+Which of those dominates a deployment decision depends on the device, and the
+four numbers must therefore be reported together.
+
+\subsection{Why the artifact ratio has a ceiling}
+\label{sec:cost-ceiling}
+The checkpoint difference between the arms is not only the embedding.
+Subtracting the embedding at one float32 per parameter leaves
+\begin{align*}
+\text{dense:}\quad & 266{,}387{,}002 - 4\times65{,}804{,}032
+  = 3{,}170{,}874~\text{bytes},\\
+\text{TT:}\quad & 4{,}954{,}121 - 4\times446{,}016
+  = 3{,}170{,}057~\text{bytes}.
+\end{align*}
+The two residuals agree to within 817 bytes. That agreement is itself a
+check: it says the difference between the arms is confined to the embedding,
+and that the remaining $3.17$\,MB is the transformer body and its buffers,
+which neither arm changes. Table~\ref{tab:composition} decomposes the two
+bundles on that basis. Its last row is the part that does not scale with the
+embedding, and it is why the total is not simply the sum of the first two rows.
+That row is $0.018\%$ of the dense total and $0.95\%$ of the TT total: as the
+embedding shrinks, fixed overhead takes the larger share, which is the same
+effect the ceiling below quantifies.
+
+\begin{table}[!t]
+\centering
+\caption{Composition of the two deployed bundles, IEEE 57-bus case, in bytes.
+The non-embedding checkpoint subtracts the embedding at one float32 per
+parameter; the two residuals agree to within $817$ bytes ($0.026\%$). Scores
+and bookkeeping are the detector's scores for the reported runs plus the
+configuration and checksum stored beside the checkpoint.}
+\label{tab:composition}
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Component & dense & TT \\
+\midrule
+Embedding, $4P$ bytes         & 263{,}216{,}128 & 1{,}784{,}064 \\
+Non-embedding checkpoint      & 3{,}170{,}874   & 3{,}170{,}057 \\
+Scores and bookkeeping        & 47{,}415        & 47{,}644 \\
+\midrule
+Total                         & 266{,}434{,}417 & 5{,}001{,}765 \\
+\midrule
+Ratio                         & \multicolumn{2}{c}{$53.27\times$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This changes what a compression ratio can mean. As $P_{\mathrm{TT}}\to0$ the
+checkpoint tends to the non-embedding mass, so the bundle tends to
+$3{,}217{,}701$ bytes and the artifact ratio saturates at
+$266{,}434{,}417/3{,}217{,}701=82.8\times$, whatever rank, padding or core
+layout is chosen. The measured $53.27\times$ is $64\%$ of that ceiling. The
+implication is blunt: a parameter ratio of $147.54\times$ advertises a
+deployment gain that this artifact cannot deliver even in the zero-embedding limit, because
+$3.17$\,MB of the checkpoint was never the embedding table. Any future
+compression of this detector must be directed at the transformer body before
+the artifact ratio can move much further, and no choice of embedding
+factorization alone will change that.
+
+Fig.~\ref{fig:ceiling} makes the remaining headroom visible. The distance
+between the TT bar and the floor line is $1{,}784{,}064$ bytes, which is
+exactly $4P_{\mathrm{TT}}$: every byte above the floor is embedding, and the
+floor itself is everything else. Halving the embedding bytes would move the
+artifact ratio from $53.3$ to $64.8\times$; eliminating them entirely would
+reach $82.8\times$. The whole remaining range of the embedding level is
+therefore a factor of $1.55$, not the factor of $2.77$ that separates the
+parameter ratio from the artifact ratio.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_rq1_ceiling.pdf}
+\caption{Deployed bundle size against the non-compressible floor, IEEE 57-bus
+case, on a logarithmic scale. The floor is the bundle that would remain if
+the embedding table cost nothing: the transformer body, the score array, the
+manifest and the checksum. Every byte of the TT bundle above the floor is
+embedding, which is why the artifact ratio saturates at $82.8\times$ rather
+than approaching the parameter ratio of $147.54\times$.}
+\label{fig:ceiling}
+\end{figure}
+
+\subsection{Whether the compressed frontend detects the same windows}
+\label{sec:cost-detection}
+
+A cost table is compatible with the compression either preserving or
+destroying detection, and a deployment argument that left that question open
+would be answering the cheaper half of its own question. The five paired runs
+behind Table~\ref{tab:seeds} carry per-sample test scores for both arms, so the
+comparison needs no additional training: within a seed the two arms share the
+data split and the seed, and differ only in the frontend. The arms are trained
+separately, so what is compared is two trained models and not one model
+executed twice.
+
+On the test split the two arms rank the windows almost identically. The paired
+AUC difference (TT minus dense) is at most $0.0017$ in absolute value over the
+fifteen cells formed by five seeds and three families; the raw maximum is
+$0.0016356666$, which rounds to $0.00164$: the random family is
+$1.000$ for both arms, the stealthy family is $0.99881$ against $0.99921$, and
+load redistribution is $0.99961$ against $0.99964$. The raw minimum is
+$-0.0016356666$ in the stealthy family at seed 1, where the TT arm
+ranks lower, and the largest gain is $+0.0011$. Both directions are bounded by
+the same number, so the measurement is a bound on the ranking change and not a
+one-sided search for an improvement. Fig.~\ref{fig:parity}(a) plots the fifteen
+cells.
+
+At a fixed operating point the comparison is less tight
+(Fig.~\ref{fig:parity}(b)), and the units are the ones a deployment decision
+uses. With the threshold set per arm
+at the $99$th percentile of benign validation scores (a $1\%$ target
+false-alarm rate, not re-tuned on test), the stealthy detection rate is
+$0.9897\pm0.0011$ for the dense arm and $0.9879\pm0.0095$ for the TT arm (mean
+$\pm$ standard deviation over five seeds). The paired difference is $-0.18$
+percentage points with a $95\%$ interval of $[-1.43,\,+1.06]$. We report the
+interval rather than a verdict: five seeds do not establish a $1\%$
+non-inferiority margin, whose one-sided lower bound is $-1.14$ percentage
+points. Taken together, the two measurements bound the operating-point cost of
+compression at about $1.4$ percentage points without excluding it, and bound the
+ranking change in either direction at $0.0017$.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=6.98in]{fig_parity_dense_tt.pdf}
+\caption{Paired comparison of the two frontends over five seeds trained
+separately on the same split (IEEE 57-bus; $4{,}500$ test windows per arm, of
+which $2{,}257$ are benign, $752$ random, $759$ stealthy and $732$ load
+redistribution). (a)~Threshold-free endpoint: the test-split AUC difference
+TT $-$ dense for each of the fifteen seed $\times$ family cells, one marker per
+seed, offset vertically so that the five markers of a family stay visible; the
+dotted lines mark the largest absolute difference, $0.0016$. (b)~Operating-point
+endpoint, with the threshold set per arm at the $99$th percentile of its benign
+validation scores (a $1\%$ target false-alarm rate, not re-tuned on test):
+stealthy detection rate per seed. Dense $0.9897\pm0.0011$ and TT
+$0.9879\pm0.0095$ (mean $\pm$ standard deviation over five seeds); the paired
+difference is $-0.18$ percentage points with a $95\%$ interval of
+$[-1.43,\,+1.06]$, whose width comes from one seed. Neither panel retrains or
+re-scores anything: both read the per-sample scores of the runs behind
+Table~\ref{tab:seeds}.}
+\label{fig:parity}
+\end{figure*}
+
+The gap between those two results is itself informative and we do not separate
+its causes here. AUC is threshold-free and the detection rate is not, so a
+shift in the score scale between two separately trained arms moves the second
+and not the first. Reporting both is what distinguishes a frontend that ranks
+as well and is calibrated differently from one that detects less, and only the
+second would be a cost of compression.
+
+Where the separation lives can be checked without training, for the frozen
+seed-0 dense arm on one fixed test split. Re-scoring that arm with each
+window's eight snapshots permuted reorders the window: the multiset of
+residuals is unchanged, but the adjacency that the innovation channel reads is
+destroyed, and the token order reaching the encoder changes with it. The
+stealthy AUC falls from $0.9981$ to $0.8816$, and the false-alarm rate at the
+threshold fixed at the intact-input $99$th benign percentile rises from $1.0\%$
+to $99.4\%$; this ablation therefore does not separate the innovation channel
+from token order and positional encoding, and we do not read it as isolating
+either.
+Shuffling the sparse block breaks any pairing between a window and its
+quantile bins, and it leaves the ranking at $0.9981$ at three scopes: one
+permutation over all $4{,}500$ test windows (which changes $4{,}495$ of the
+$4{,}500$ logits), one within each window's own batch, and one within each
+attack-family stratum separately (benign, random, stealthy and load
+redistribution). The batch and stratum scopes are not independent evidence
+here, because the test loader does not shuffle and the strata dominate a batch;
+the global permutation is the informative one, and it is a single draw. In
+this frozen seed-0 model, on this one fixed test split, and for the single
+draw tested, changing the sparse pairing produced no change at the displayed
+four-decimal precision. The ranking is therefore consistent with dependence
+on the window and on its time order, and not with dependence on that pairing.
+Nothing here is a statement about all seeds, all splits or the generative
+mechanism, and a reader who suspects that the bins leak the label can repeat
+either ablation from the released bundle. That the ranking survives permutation in part is expected for
+this generator: the injection moves one snapshot well outside the benign
+step-to-step variation, so an outlying snapshot is detectable without knowing
+its position.
+
+The detection levels themselves are a property of this generator as much as of
+the detector: benign states follow the random walk of Section~\ref{sec:method},
+attacks are injected as \emph{steps} inside an eight-step window, and that step
+is the signature that both the learned arm and the closed-form statistic of
+Section~\ref{sec:amp} read. A generator with a ramp instead of a step would
+move the levels, which is why they are reported as measurements under this
+protocol rather than as a performance claim about the architecture.
+
+\subsection{TT-Former and the two alternative encoders}
+\label{sec:arch}
+
+We call the detector this paper builds \emph{TT-Former}: the transformer encoder
+of Fig.~\ref{fig:frontends}, with the tensor-train embedding table of
+Section~\ref{sec:method} in front of it. Everything measured so far sits on that
+one frontend inside that one detector, which is a narrower claim than it looks,
+so the same comparison was repeated on the two alternative encoders of the
+comparison set: a two-layer LSTM and a convolutional encoder. All three read the
+same token sequence; TT-Former and the two alternatives were each trained twice,
+once with the per-column dense embedding and once with the TT embedding at the
+same ranks and shape, three seeds per arm, with the split, optimiser, epoch
+budget and threshold rule of Section~\ref{sec:protocol}. Table~\ref{tab:arch} and
+Fig.~\ref{fig:arch} report the outcome.
+
+\begin{table}[!t]
+\centering
+\caption{TT-Former (the transformer encoder) and the two alternative
+encoders, each trained twice on the same IEEE 57-bus split, three seeds per
+cell; the only change between the two rows of a pair is
+the embedding frontend. AUC and the stealthy detection rate are seed means at
+the threshold that gives a $1\%$ false-alarm rate on each arm's benign
+validation scores; the payload column is parameters plus buffers in MiB, not the
+four-file artifact of L2. Entries where the TT arm is better are set in bold.}
+\label{tab:arch}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Detector & Frontend & Parameters & AUC & Stealthy@$1\%$ & Train (s) & Payload \\
+\midrule
+LSTM        & dense & 66{,}177{,}793 & 0.9962 & 0.8805 & 28.2 & 252.5 \\
+            & TT    & \textbf{819{,}777}      & \textbf{0.9966} & \textbf{0.8827} & \textbf{21.5} & \textbf{3.2} \\
+CNN         & dense & 65{,}957{,}281 & 0.9935 & 0.8656 & 19.4 & 251.7 \\
+            & TT    & \textbf{599{,}265}      & \textbf{0.9937} & 0.8608 & 23.0 & \textbf{2.4} \\
+Transformer & dense & 66{,}311{,}297 & 0.9997 & 0.9934 & 34.0 & 253.5 \\
+            & TT    & \textbf{953{,}281}      & \textbf{0.9999} & 0.9912 & \textbf{30.9} & \textbf{4.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_arch_bytes.pdf}
+\caption{Model payload size, dense against TT, for the three architectures of
+Table~\ref{tab:arch}, on a logarithmic axis. The embedding compresses by the
+same $147.54\times$ in all three cases because it is the same table; the
+whole-model ratio does not, and it is largest where the non-embedding body is
+smallest ($106.6\times$ for the convolutional encoder against $60.2\times$ for
+the transformer). The payload loses $261{,}432{,}000$ bytes in every architecture,
+which is the table's own saving.}
+\label{fig:arch}
+\end{figure}
+
+The embedding compresses by $147.54\times$ in all three, as it must: it is the
+same table. The model payload does not follow it. It falls by $78.9\times$ for the
+LSTM, $106.6\times$ for the convolutional encoder and $60.2\times$ for the
+transformer, and the ordering follows the size of the body the table is attached
+to. In every case the payload loses $261{,}432{,}000$ bytes, the table's own saving,
+so what differs between architectures is how much mass is left beside it. That is
+the cross-architecture form of Section~\ref{sec:cost-ceiling}: the artifact ratio
+is set by the part that does not compress.
+
+Detection moves far less. Between the two arms the AUC changes by
+$+0.00040$, $+0.00025$ and $+0.00012$ for the LSTM, the convolutional encoder
+and the transformer, all three in favour of the compressed arm, and the stealthy
+detection rate at the $1\%$ operating point changes by $+0.22$, $-0.48$ and
+$-0.22$ percentage points. Both are smaller than the interval that the five-seed
+paired measurement of Section~\ref{sec:cost-detection} leaves open, and neither
+is a one-sided effect. The training loop runs in $0.76$--$1.19$ times the
+dense arm's wall-clock across the three architectures, with no architecture
+taxed systematically, and the peak
+inference memory falls from $541$ to $42$\,MiB for the LSTM, $522$ to
+$23$\,MiB for the convolutional encoder and $525$ to $26$\,MiB for the
+transformer, because the 263\,MB table is what occupied the device.
+
+The compression ratio of TT-Former's frontend is not fixed by the factorization
+alone: the rank of the tensor train sets it. We swept that rank on the same
+split with three seeds per point, holding every other setting at the operating
+point of Table~\ref{tab:arch}; Table~\ref{tab:rank} reports the result. Rank
+$(32,32,1)$ is the working point fixed before this sweep, so the table is a
+description of what a rank buys and costs, not a choice made on test scores.
+Among the three observed means the detection rate is highest at that point
+($0.9912$, against $0.9886$ at rank $16$ and $0.9868$ at rank $8$), while the
+test AUC is indistinguishable across the sweep ($0.9998$ to $0.9999$); with
+three seeds per point the seed spread ($0.0027$ to $0.0069$) is the same size
+as those differences. The smaller ranks buy artifact bytes and pay
+for them in detection: rank $(16,16,1)$ removes another $1.31$\,MB from the
+model payload, $29.6\%$ of it, at a cost of $0.26$ percentage points, and rank
+$(8,8,1)$ removes $1.65$\,MB at $0.44$ points. We report the sweep because it
+states what the rank buys and what it costs, so that a reader who prefers the
+smaller artifact can read its price off the table.
+
+\begin{table}[!t]
+\centering
+\caption{Rank sweep of the tensor-train frontend of TT-Former, IEEE 57-bus
+case, three seeds per point, all other settings those of
+Table~\ref{tab:arch}. The rank is the embedding rank; the payload column is
+parameters plus buffers, not the four-file artifact of L2; the detection rate
+is at the $1\%$ operating point. Each row is a three-seed mean with its seed
+standard deviation in brackets; that deviation is the same size as the
+differences between rows, so the table is read as a description of what a rank
+buys and costs.}
+\label{tab:rank}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Embedding rank & Parameters & Payload & AUC & Stealthy@$1\%$ \\
+\midrule
+$(8,8,1)$   & 541{,}201 & 2.6 & 0.9998 & 0.9868 [0.0068] \\
+$(16,16,1)$ & 626{,}849 & 3.0 & 0.9998 & 0.9886 [0.0033] \\
+$(32,32,1)$ & 953{,}281 & 4.2 & 0.9999 & 0.9912 [0.0027] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reading we would defend is narrower than ``the method wins on every
+architecture'': on this case, for TT-Former and the two alternative encoders,
+the whole-artifact gain depends on the encoder, the observed detection changes
+are small in this breadth check and are not tested for equivalence, and neither
+statement is a property of the tensor-train decomposition on its own.
+
+\section{RQ2: The Amplitude Range of the Temporal Channel}
+\label{sec:amp}
+Table~\ref{tab:amp} and Fig.~\ref{fig:amp} report the two statistics as a
+function of attack scale on the IEEE 118-bus case, and
+Table~\ref{tab:ampseeds} gives the per-seed values.
+
+\begin{table}[!t]
+\centering
+\caption{Separation of stealthy attacks from benign windows as a function of
+attack scale, IEEE 118-bus case, 8{,}000 requested samples per point (7{,}999
+scored), window $T=8$,
+state step $\sigma=0.02$, three seeds. Entries are mean $\pm$ standard
+deviation over seeds. The attack scale is the pre-step generator
+normalization; the realized RMS is measured on the injected array after the
+step mask. Only the largest scale exceeds the $0.95$ working criterion.}
+\label{tab:amp}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Attack & Temporal AUC & Spatial AUC & Realized \\
+scale & (mean $\pm$ SD) & (mean $\pm$ SD) & RMS \\
+\midrule
+1.5 & $0.964\pm0.004$ & $0.500\pm0.013$ & 1.019 \\
+1.0 & $0.801\pm0.010$ & $0.500\pm0.013$ & 0.680 \\
+0.7 & $0.637\pm0.009$ & $0.500\pm0.013$ & 0.476 \\
+0.3 & $0.523\pm0.006$ & $0.500\pm0.013$ & 0.204 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_rq2_amplitude.pdf}
+\caption{Separation of stealthy attacks from benign windows versus attack
+scale, IEEE 118-bus case. Solid markers: mean over three seeds, error bars
+$\pm1$ standard deviation. The horizontal axis is the pre-step generator
+normalization scale; the realized injection RMS is roughly $0.68$ of it at
+every point (Table~\ref{tab:amp}). Dotted: a separate single-seed sweep over
+lower amplitudes, plotted to show the tail and not pooled with the three-seed
+points. The spatial residual statistic is at chance at every grid scale. The
+dashed line is the $0.95$ working criterion discussed in the text; it is a
+reporting convention, not a transition in the data.}
+\label{fig:amp}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Per-seed temporal AUC (stealthy versus benign), IEEE 118-bus case.
+The three seeds are independent generations; the spread within a scale is
+small relative to the change between scales.}
+\label{tab:ampseeds}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Attack scale & Seed 0 & Seed 1 & Seed 2 & Mean \\
+\midrule
+1.5 & 0.9665 & 0.9651 & 0.9596 & $0.964\pm0.004$ \\
+1.0 & 0.8113 & 0.7983 & 0.7924 & $0.801\pm0.010$ \\
+0.7 & 0.6453 & 0.6374 & 0.6279 & $0.637\pm0.009$ \\
+0.3 & 0.5285 & 0.5232 & 0.5164 & $0.523\pm0.006$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The temporal statistic falls monotonically with decreasing attack scale:
+$0.964\pm0.004$ at $1.5$, $0.801\pm0.010$ at $1.0$, $0.637\pm0.009$ at $0.7$
+and $0.523\pm0.006$ at $0.3$. The per-seed values are tightly grouped (for
+example $0.9665$, $0.9651$, $0.9596$ at scale $1.5$), so the trend is not an
+artifact of seed selection, and the ordering of the four scales holds within
+every seed. The crossing of the $0.95$ working criterion lies between the
+highest scale that fails ($1.0$) and the lowest that passes ($1.5$), i.e.\ in
+the interval $(1.0,1.5]$. At the generator default of $1.5$ the margin above
+the criterion is $0.014$, which is small: the default setting is close to the
+edge of the range in which this statistic is reliable, and a paper that
+reports the default setting alone would be reporting a near-boundary case as
+if it were representative.
+
+Two measurement details belong in the results rather than in a footnote.
+First, the realized injection RMS is $0.204$, $0.476$, $0.680$ and $1.019$ at
+nominal scales $0.3$, $0.7$, $1.0$ and $1.5$, i.e.\ a constant $0.68$ of the
+nominal value. The step mask is applied independently of the scale, so it
+removes the same fraction of the injected energy at every scale; a reader
+comparing this curve with one obtained under a different mask distribution
+should therefore compare realized values, not nominal ones. Second, the AUC is
+computed with mid-ranks for tied scores. The tie-safe and rank-based values
+agree at every cell to the precision reported here; tie counts were not
+retained for this run (the temporary data files were removed after scoring), so
+the paper makes no claim that no tie occurs.
+
+The response is not log-linear, and the shape is informative. The temporal
+AUC gains $0.114$ between $0.3$ and $0.7$, $0.164$ between $0.7$ and $1.0$,
+and $0.163$ between $1.0$ and $1.5$: the largest gain per unit of scale falls
+in $(0.7,1.0]$, and the last interval still adds more than the first, so the
+curve is not saturating at the top of the swept range. Combined with the
+single-seed tail ($0.565$ at $0.5$ and about $0.52$ below $0.2$), the
+statistic stays above $0.55$ across $0.5$ to $1.5$, a factor of three in
+amplitude, and clears $0.6$ only across $0.7$ to $1.5$, a factor of two. A
+practitioner who needs margin should therefore not rely on the generator
+default, where the margin above the criterion is $0.014$.
+
+A single-seed sweep over lower amplitudes returns temporal AUC $0.565$ at
+$0.5$, $0.520$ at $0.2$, $0.516$ at $0.1$ and $0.515$ at $0.05$, i.e.\ the
+curve flattens toward chance rather than collapsing to it. That sweep was
+generated in a separate run, and its spatial statistic reads $0.511$ rather
+than $0.500$; the two sweeps share a generator seed, so the difference is within
+run-to-run variation and is not an independent replication of the
+three-seed points. We report the tail as a tail and do not pool it with
+the three-seed points.
+
+The spatial statistic is at chance everywhere: $0.500\pm0.013$ at all four
+scales, and $0.511$ in the separate low-amplitude sweep. This is the expected
+consequence of $\mathbf{a}=H\mathbf{c}$ and is not a failure of the
+statistic; it is the reason the temporal channel is used at all, and
+Section V-A explains why it also functions as the experiment's negative
+control. It means the two channels must not be described in the same terms:
+the spatial channel is blind by construction and independent of amplitude,
+whereas the temporal channel separates by an amount that depends on
+amplitude. Calling both ``effective'' or both ``ineffective'' would
+misdescribe both.
+
+\section{Discussion}
+\emph{Cost claims need a level.} The factor of $2.77$ between the parameter
+ratio and the artifact ratio is not a rounding effect; it comes from the
+padded row space and from the fact that a dense float table and a chain of
+cores are different objects. Any deployment claim about compressed embeddings
+should state which of the three levels it means, and a paper that reports
+only the largest ratio is making the strongest available claim on the weakest
+available measurement. The same discipline applies to the runtime levels, which
+are the least transferable numbers we report: $1.26$--$1.42\times$ per embedding
+step and $0.28$--$1.02\times$ for the fit loop are statements about two
+implementations under one optimizer, not about the decomposition. A different
+lookup kernel or a sparse-gradient optimizer for the dense arm would move both
+without touching L1 or L2.
+
+\emph{Cost and accuracy are separate axes.} Section~\ref{sec:cost} says what
+compression costs; Section~\ref{sec:cost-detection} measures whether it
+changes what is detected. They are reported separately because they answer
+different questions with different designs: a byte count and a wall-clock
+ratio on one side, a paired comparison over seeds on the other. They are
+reported separately also because the first would hold at $53.27\times$ even
+if the second had failed.
+The claim is the conjunction: a $53.27\times$ smaller artifact whose frontend
+ranks the test windows within $0.0017$ AUC of the dense one and whose
+operating-point cost is bounded by the interval reported above.
+
+\emph{The temporal channel has an operating range.} The monotone curve in
+Fig.~\ref{fig:amp} is a more useful object than a single number, because it
+tells a practitioner what margin is available at a given attack amplitude.
+The small margin at the generator default ($0.014$ above the criterion) is
+the practically relevant finding: settings that look comfortable in a
+single-amplitude experiment can sit near the edge of the range. The
+concentrated shape of the curve (the statistic clears $0.6$ only between
+$0.7$ and $1.5$, a factor of two in amplitude) makes this more than a
+caution, because the region in which the statistic is informative is narrower
+than the region in which an experiment might plausibly be run.
+
+\emph{Why we do not report an interpolated crossing.} With four sampled
+scales, a logistic fit or a linear interpolation would produce a crossing
+point with a decimal. We report the bracketing interval instead, because the
+crossing point is a property of a reporting convention (the $0.95$ criterion)
+and because the fit would be unidentifiable in the saturated region. The
+interval $(1.0,1.5]$ is what the data support; a decimal would be a
+presentation of the same data with less information about its uncertainty.
+
+\emph{Reporting conventions are not data.} The $0.95$ criterion, the $1\%$
+target false-alarm rate and the four attack scales are choices. We state them
+as choices and report the underlying curve, so that a reader who prefers a
+different criterion can move the line rather than re-run the experiment. The
+bracket is not sensitive to the criterion over a wide window: re-evaluating
+the same twelve cells against $0.90$ and against $0.95$ returns the same
+interval $(1.0,1.5]$, and no scale in the grid reaches $0.98$. The same
+applies to the standard error: with $7{,}999$ scored samples per point, a difference
+of $0.01$ between two scales is at the edge of what the design can resolve,
+which is why we report the seeds and the standard deviations rather than the
+means alone.
+
+\emph{A ceiling is more useful than a ratio.} The decomposition in
+Table~\ref{tab:composition} shows that the artifact ratio is bounded by the
+mass that does not compress. Reporting the ceiling together with the achieved
+ratio tells a reader what further work on the same object could buy; a ratio
+alone does not. The same logic applied to the temporal channel produces
+Fig.~\ref{fig:amp}: a curve plus a stated criterion tells a reader what margin
+exists, whereas a single AUC at the default setting does not. In both cases
+the useful deliverable is the shape of the response rather than the height of
+one point on it.
+
+\emph{What would change the conclusions.} Three developments would. A different
+TT lookup kernel, or a sparse-gradient optimizer for the dense arm, would move
+L3 and leave L1 and L2 unchanged: the runtime level is the one we expect to
+be superseded first, which sharpens the distinction rather than undermining
+it. A second grid case per question would
+turn a measurement into an estimate with a variance across cases, and might
+move the amplitude boundary, since the number of measurements per state
+differs between cases and the statistic depends on that ratio. A different
+generator (smaller state step, or an injection that ramps instead of
+stepping) would move the boundary as well, because the temporal statistic
+is defined on the first difference of the state estimate. None of these is
+tested here, and each is stated as a boundary rather than as a speculation.
+
+\section{Limitations}
+\label{sec:limits}
+\begin{enumerate}
+\item \emph{One grid case per question.} RQ1 is measured on IEEE 57-bus and
+      RQ2 on IEEE 118-bus. Neither result is replicated on a second case, so
+      the numbers should be read as measurements on those cases rather than
+      as estimates of a population. Replication on a second case per question
+      is the obvious next step and is not claimed here.
+\item \emph{Two implementations, not two designs.} The runtime numbers compare
+      a dense PyTorch table against a TT module built from \texttt{einsum}. We
+      wrote no fused kernel for either, and the dense arm's gradient is the
+      dense gradient \texttt{nn.EmbeddingBag} produces by default, which we kept
+      so that the two arms differ in the frontend and in nothing else. Both arms
+      share one optimizer, so its update touches $147.54\times$ fewer embedding
+      parameters in the TT arm. A fused TT kernel, or a sparse-gradient dense
+      baseline, would move L3 in either direction without changing L1 or L2.
+      The factor of nearly $500$ between the two TT contraction strategies
+      compared in Section~\ref{sec:cost} is that freedom measured inside one
+      codebase and on one table.
+\item \emph{Simulation data only.} All trajectories and injections come from
+      a power-system simulation with a random-walk state model and a step
+      injection. The amplitude boundary is therefore a property of this
+      generator as well as of the statistic. Field or hardware-in-the-loop
+      data would be needed to move the boundary claim to an operational
+      setting, and none is used here.
+\item \emph{Unweighted residual test.} The spatial statistic uses the
+      unweighted pseudo-inverse rather than the noise-weighted estimator. A
+      weighted test would change the absolute residual scale, though not the
+      structural invisibility of $\mathbf{a}=H\mathbf{c}$.
+\item \emph{One architecture in the deep comparison, three in the breadth
+      check.} Section~\ref{sec:cost-detection} pairs two frontends inside one
+      detector, because that is the only way to compare what the same windows
+      are ranked as. Section~\ref{sec:arch} repeats the cost and detection
+      comparison on three further architectures, but there the two arms are
+      trained separately and the seed budget is three rather than five, so it
+      bounds a transfer of the cost picture and not a paired detection result.
+      The artifact ratios are properties of the bundle format and the
+      vocabulary; the runtime ratio is not, since it depends on how often the
+      lookup is called per step.
+\end{enumerate}
+
+\section{Conclusion}
+TT compression of the input embedding reduces the deployed artifact of this
+FDI detector by $53.27\times$ (266{,}434{,}417 to 5{,}001{,}765 bytes) at
+unchanged artifact structure, while the parameter count falls by
+$147.54\times$, per-step embedding time rises by $1.26$--$1.42\times$, and the
+fit loop is not more than $2\%$ longer in any seed ($0.28$--$1.02\times$). The
+four numbers answer different questions and none of them substitutes for
+another, so the choice of which one to report is not a matter of taste: report
+the artifact ratio when the question is storage, the per-step ratio when it is
+latency, and the parameter ratio only when it is the model. On the IEEE 118-bus
+case, the temporal detection channel separates stealthy attacks over an
+amplitude range whose upper end brackets the generator default: the temporal AUC
+falls monotonically from $0.964$ at attack scale $1.5$ to $0.523$ at $0.3$, the
+$0.95$ criterion is crossed inside $(1.0,1.5]$, and the spatial statistic
+remains at chance throughout. Both results are bounded and reproducible from
+the archived artifacts released with the paper. On the same five paired runs
+the compressed frontend ranks the test windows within $0.0017$ AUC of the
+dense one over three attack families, and its detection rate at a $1\%$
+operating point differs by $-0.2$ percentage points, with a $95\%$ interval of
+$[-1.4,+1.1]$. What the compression changes is the size of the artifact; what
+it costs is a quarter to a half more per embedding step.
+
+\section*{Data and Code Availability}
+All measurement data used here are simulation outputs, not field data, and
+they were produced by the generator released with this paper together with the
+fixed seeds listed in Section~\ref{sec:protocol}. The bundle manifests and
+per-sample scores, the per-cell statistics, the generator and the scripts that
+rebuild each figure and table are archived with the submission and will be
+released publicly upon acceptance. Every number reported here is reproducible
+from those files without the trained checkpoints; the checkpoints themselves
+are held by the authors and will be released through the same archive. The six
+rank-sweep runs of Section~\ref{sec:arch} predate per-run logging, so their
+records bind the writer, the effective configuration and the output hashes
+rather than an exit-code log.
+
+\section*{Acknowledgment}
+The authors thank the reviewers of an earlier description of this framework
+for pressing on the distinction between a parameter ratio and a deployment
+cost.
+
+\section*{Appendix A: Parameter and Bundle Arithmetic}
+This appendix records the arithmetic behind Tables~\ref{tab:cost} and
+\ref{tab:composition} so that it can be checked without trusting a decimal
+place. Table~\ref{tab:cores} lists the three cores of the instance of
+Section IV-B.
+
+\begin{table}[!t]
+\centering
+\caption{Core shapes and parameter counts for the instance of Section IV-B.
+The three rows below the midrule are the totals that enter the parameter
+ratio.}
+\label{tab:cores}
+\footnotesize
+\begin{tabular}{@{}clr@{}}
+\toprule
+Core $k$ & shape $r_{k-1}\times m_{k}\times n_{k}\times r_{k}$ & parameters \\
+\midrule
+1 & $1\times101\times2\times32$  & 6{,}464 \\
+2 & $32\times101\times4\times32$ & 413{,}696 \\
+3 & $32\times101\times8\times1$  & 25{,}856 \\
+\midrule
+\multicolumn{2}{@{}l}{$P_{\mathrm{TT}}$} & 446{,}016 \\
+\multicolumn{2}{@{}l}{$P_{\mathrm{dense}}=1{,}028{,}188\times64$} & 65{,}804{,}032 \\
+\multicolumn{2}{@{}l}{Ratio $P_{\mathrm{dense}}/P_{\mathrm{TT}}$} & $147.5374$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three core counts sum to $446{,}016$, and the dense count is the
+vocabulary size times the width. Their ratio, $147.5374$, is exactly the
+value stored in the archived benchmark record for the L1 calculation, which
+is the check that the row labeled L1 is an identity rather than a
+measurement. For the bundle, the four file sizes of each arm sum to the
+totals in Table~\ref{tab:composition}; the two non-embedding residuals
+differ by $817$ bytes, or $0.026\%$ of the dense residual, which is the
+magnitude expected from the extra offset buffer in the TT bundle and from
+serialization metadata. No row of either table depends on a fitted
+parameter.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\EOD
+
+\end{document}

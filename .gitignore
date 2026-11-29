@@ -248,3 +248,64 @@
 # One-off helpers written while working. Not part of the artifact: each did a single job
 # (packing a deposit, running an ad-hoc check) and would only add noise to the source tree.
 /Rec-AD/code/_scratch/
+
+# The manuscript's own evidence (2026-11-29). The paper states that its per-run
+# records are in this repository, so the sources of its numbers are published here:
+# the ten per-seed bundles behind the cost tables, the three-architecture comparison,
+# the rank sweep, the figure code, and the manuscript the gate reads.
+#
+# Every path is named one at a time. The same directories also hold superseded
+# batches, partial runs and trained weights (1.36 GB), which must not ship.
+
+# The paper tree: /Rec-AD/* excludes the directory itself, and a file cannot be
+# re-included while its parent directory is excluded, so the directory is reopened
+# and then every file in it is excluded again before the specific ones are allowed.
+!/Rec-AD/paper/
+/Rec-AD/paper/**
+!/Rec-AD/paper/access/main_access.tex
+!/Rec-AD/paper/access/make_probe.py
+!/Rec-AD/paper/access/probe_of.tex
+!/Rec-AD/paper/audit_citations.py
+!/Rec-AD/paper/build_access.py
+!/Rec-AD/paper/build_main.py
+!/Rec-AD/paper/figs/extract_bib.py
+!/Rec-AD/paper/figs/figure-data.json
+!/Rec-AD/paper/figs/gate_receipts.py
+!/Rec-AD/paper/figs/make_figures.py
+!/Rec-AD/paper/figs/src/README.md
+!/Rec-AD/paper/figs/src/fig_frontends.tex
+!/Rec-AD/paper/figs/src/fig_lookup.tex
+!/Rec-AD/paper/figs/src/slab.tex
+!/Rec-AD/paper/figs/verify_numbers.py
+!/Rec-AD/paper/figs/write_gate_receipt.py
+!/Rec-AD/paper/main.tex
+!/Rec-AD/paper/references.bib
+
+# The result directories behind the manuscript (the older, debug-tier set in
+# code/results/ is enumerated further up).
+# Parent directories first, for the same reason as above.
+!/Rec-AD/code/
+!/Rec-AD/code/config.baselines_tt.yaml/
+!/Rec-AD/code/config.tt_r16.yaml/
+!/Rec-AD/code/config.tt_r8.yaml/
+!/Rec-AD/code/results_tt_ablation/
+
+!/Rec-AD/code/config.baselines_tt.yaml
+!/Rec-AD/code/config.tt_r16.yaml
+!/Rec-AD/code/config.tt_r8.yaml
+!/Rec-AD/code/results_tt_ablation/p5_s0/bundle_per_column_dense/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s0/bundle_tt_offset/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s1/bundle_per_column_dense/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s1/bundle_tt_offset/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s2/bundle_per_column_dense/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s2/bundle_tt_offset/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s3/bundle_per_column_dense/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s3/bundle_tt_offset/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s4/bundle_per_column_dense/scores.npz
+!/Rec-AD/code/results_tt_ablation/p5_s4/bundle_tt_offset/scores.npz
+
+# Intermediate directories of the paper files named above.
+# /Rec-AD/paper/** excludes them, and an excluded directory stops git descending.
+!/Rec-AD/paper/access/
+!/Rec-AD/paper/figs/
+!/Rec-AD/paper/figs/src/

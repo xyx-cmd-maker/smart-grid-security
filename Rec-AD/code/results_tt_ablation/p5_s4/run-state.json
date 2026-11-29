@@ -1,0 +1,22 @@
+{
+  "seed": 4,
+  "epochs": 20,
+  "phase": "done",
+  "cmd": "code\\_p5_smoke.py --epochs 20 --seed 4 --force",
+  "started_at": "2026-11-26T14:58:00+0800",
+  "pid": 30716,
+  "log_path": "",
+  "arm": "tt_offset",
+  "backfilled": false,
+  "arms": {
+    "per_column_dense": {
+      "phase": "done",
+      "finished_at": "2026-11-26T14:59:30+0800"
+    },
+    "tt_offset": {
+      "phase": "done",
+      "finished_at": "2026-11-26T15:00:21+0800"
+    }
+  },
+  "finished_at": "2026-11-26T15:00:21+0800"
+}

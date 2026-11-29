@@ -1,0 +1,24 @@
+{
+  "json": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\results_tt_ablation\\auc_parity_paired.json",
+  "max_abs_paired_diff": 0.0016356666392304264,
+  "per_family": {
+    "random": {
+      "mean": 0.0,
+      "max_abs": 0.0,
+      "auc_dense": 1.0,
+      "auc_tt": 1.0
+    },
+    "stealthy": {
+      "mean": 0.0004025537881561014,
+      "max_abs": 0.0016356666392304264,
+      "auc_dense": 0.9988096176264387,
+      "auc_tt": 0.9992121714145948
+    },
+    "load_redistribution": {
+      "mean": 3.5348436315896235e-05,
+      "max_abs": 0.0002445337032813688,
+      "auc_dense": 0.9996058407238199,
+      "auc_tt": 0.9996411891601358
+    }
+  }
+}

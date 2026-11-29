@@ -1,0 +1,10 @@
+{
+    "script":  "code/analysis/matched_fpr_paired.py",
+    "command":  "python code/analysis/matched_fpr_paired.py",
+    "exit_code":  0,
+    "stdout":  "code/results_tt_ablation/matched_fpr_stdout.txt",
+    "stdout_sha256":  "035277a4ac102f3bab237a06e1afea1139503d554d1bc0766e9f8cc977d4a9dd",
+    "json":  "code\\results_tt_ablation\\matched_fpr_paired.json",
+    "json_sha256":  "8edce7a073e59c9cc973463762d21b767005449ff4f3745d30f8c214c052c828",
+    "generated_at":  "2026-11-26T15:46:28+08:00"
+}

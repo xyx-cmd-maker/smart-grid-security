@@ -1,0 +1,125 @@
+{
+  "question": "which TT lookup path did the reported L3a ratio measure, and how far apart are the two paths?",
+  "diagnostic": "audit-104 / user review point 1 (algorithmic optimisation)",
+  "data_file": "code\\data_cache\\ieee57_fix001.npz",
+  "protocol": {
+    "batch": 512,
+    "dim": 64,
+    "rank": 32,
+    "seed": 0,
+    "steps_per_trial": 5,
+    "trials": 3,
+    "warmup": 2,
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "torch": "2.11.0+cu128",
+    "python": "3.14.4"
+  },
+  "grouping": {
+    "rows_per_step": 4096,
+    "n_groups": 479,
+    "python_loop_iterations_per_step": 4575,
+    "mean_group_size": 8.551148414611816,
+    "max_group_size": 1309,
+    "distinct_prefix_space": 10201
+  },
+  "results": {
+    "per_column_dense": {
+      "trials": [
+        [
+          4.9306,
+          4.5891,
+          4.8048,
+          4.7964,
+          5.1246
+        ],
+        [
+          5.149,
+          4.7083,
+          5.4627,
+          5.435,
+          4.866
+        ],
+        [
+          5.014,
+          4.7875,
+          5.2185,
+          5.0261,
+          4.6972
+        ]
+      ],
+      "median_ms": 4.930600000079721,
+      "mean_ms": 4.9739866664216,
+      "p90_ms": 5.3483999996387865,
+      "n_timed_steps": 15
+    },
+    "tt_reuse_default": {
+      "trials": [
+        [
+          3439.942,
+          3703.4444,
+          3265.8426,
+          3466.1163,
+          3616.4991
+        ],
+        [
+          2753.4099,
+          2714.6428,
+          2734.1028,
+          2700.0686,
+          2709.4059
+        ],
+        [
+          2828.4074,
+          3369.2672,
+          2694.5523,
+          2834.9292,
+          2776.9191
+        ]
+      ],
+      "median_ms": 2828.4074000002875,
+      "mean_ms": 3040.503306666627,
+      "p90_ms": 3556.3459799992415,
+      "n_timed_steps": 15
+    },
+    "tt_plain_einsum": {
+      "trials": [
+        [
+          5.7973,
+          5.8794,
+          6.3327,
+          6.261,
+          5.8033
+        ],
+        [
+          6.6,
+          5.9107,
+          6.0383,
+          5.8492,
+          6.0041
+        ],
+        [
+          5.6814,
+          5.8834,
+          6.4356,
+          5.8098,
+          6.1946
+        ]
+      ],
+      "median_ms": 5.9106999997311505,
+      "mean_ms": 6.032053333668348,
+      "p90_ms": 6.394440000440227,
+      "n_timed_steps": 15
+    }
+  },
+  "ratio_vs_dense": {
+    "per_column_dense": 1.0,
+    "tt_reuse_default": 573.6436539071423,
+    "tt_plain_einsum": 1.1987790531853288
+  },
+  "paper_reports": {
+    "l3a_ratio": 426.24382621337975,
+    "note": "analysis/tt_overhead_actual_57.py built the frontend without a reuse argument, so reuse defaulted to True"
+  },
+  "created_at": "2026-11-26T13:24:52+0800"
+}

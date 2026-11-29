@@ -1,0 +1,22 @@
+{
+  "tag": "s1_0p7",
+  "seed": 1,
+  "scale": 0.7,
+  "case": "118",
+  "samples": 7999,
+  "n_benign": 4000,
+  "n_stealthy": 1333,
+  "window": 8,
+  "n_measurements": 297,
+  "spatial_stealthy": 0.5035513878469617,
+  "temporal_stealthy": 0.6373876594148538,
+  "spatial_tie_safe": 0.5035513878469617,
+  "temporal_tie_safe": 0.6373876594148538,
+  "spatial_random": 1.0,
+  "temporal_random": 1.0,
+  "realised_rms_mean": 0.47222310759646086,
+  "realised_rms_sd": 0.13112433514115268,
+  "realised_rms_min": 0.24748736765749,
+  "realised_rms_max": 0.6547900552994206,
+  "nominal_attack_scale": 0.7
+}

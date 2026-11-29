@@ -1,0 +1,93 @@
+%% Fig. 2 -- how one embedding row is obtained in the two frontends.
+%% (a) dense: one indexed read of a stored row of E_j.
+%% (b) TT: the flat row index is split into K=3 mode indices, one slice per core
+%%     is gathered, and the slices are contracted over the ranks -- the
+%%     tensor-network reading of Eq. (4) of main.tex.
+%% Shapes: row modes (m_1,m_2,m_3)=(101,101,101) with padded width tilde-N=101^3,
+%% column modes (n_1,n_2,n_3)=(2,4,8), ranks r=(32,32,1).
+%% Cores are (r_{k-1} x m_k x n_k x r_k); boundary ranks r_0=r_3=1 are omitted.
+%% No path, hash or machine reference appears in the figure.
+\documentclass[border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% Palette and the isometric \slab macro live in slab.tex, shared with Fig. 1.
+\input{slab.tex}
+% Fig. 2 is 462.7 pt wide and the paper includes it at the 7 in text block,
+% i.e. upscaled by 1.09x.  Sizes are divided by that factor so the printed
+% size matches the result figures (6.9 / 6.3 / 7.0 pt).
+\renewcommand{\figfont}{\fontsize{6.35}{7.7}\selectfont}
+\renewcommand{\figfontal}{\fontsize{5.80}{7.0}\selectfont}
+\renewcommand{\figfonthead}{\fontsize{6.45}{7.8}\selectfont\bfseries}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\figfont,
+  >={Latex[length=1.2mm,width=0.85mm]},
+  every node/.style={inner sep=1.2pt},
+  bd/.style={draw=black,line width=\figlw,fill=white,align=center,
+             inner sep=2.4pt,rounded corners=1pt},
+  badge/.style={draw=black,line width=0.45pt,fill=white,circle,inner sep=1.2pt,
+                font=\figfont},
+  ar/.style={->,line width=0.6pt},
+  ln/.style={line width=0.45pt},
+  lab/.style={inner sep=1pt},
+  take/.style={align=left,inner sep=0pt,font=\figfont\itshape},
+]
+
+% ===================================================== (a) dense frontend
+\node[anchor=west,font=\figfonthead] at (0.00,5.30)
+  {\textcolor{denseblue}{(a) dense frontend}};
+
+\slab{0.30}{3.65}{2.50}{1.05}{0.48}{0.28}{denseblue}
+\foreach \r in {1,2,3} {\draw[ln] (0.30,{3.65+\r*0.2625}) -- (2.80,{3.65+\r*0.2625});}
+\foreach \c in {1,2,3} {\draw[ln] ({0.30+\c*0.625},3.65) -- ({0.30+\c*0.625},4.70);}
+\fill[denseblue] (0.30,3.9125) rectangle (2.80,4.175);
+\node[lab,anchor=north] at (1.55,3.58) {$E_j$: $\kappa_j\times 64$};
+
+% Arrow endpoints sit exactly on the next shape's left edge (4.22 = slab x,
+% 13.50 = final slab x, 1.92 = highlighted-slice top). A short gap reads as a
+% broken connection at print size, and an overshoot hides the border it crosses.
+\draw[ar] (2.82,4.04) -- (4.22,4.04);
+\node[lab,anchor=south] at (3.44,4.10) {row $i$};
+\slab{4.22}{3.72}{0.32}{0.64}{0.26}{0.15}{denseblue}
+\node[lab,anchor=west] at (4.96,4.04) {$e\in\mathbb{R}^{64}$};
+
+\node[take,anchor=west,text width=7.2cm] at (6.55,4.04)
+  {the row exists in the deployed artifact: one indexed read};
+
+% ======================================================== (b) TT frontend
+\node[anchor=west,font=\figfonthead] at (0.00,2.84)
+  {\textcolor{ttorange}{(b) TT frontend: $K=3$ slice gathers, then one contraction}};
+
+\node[bd] (q) at (1.25,1.50) {$q=\mathrm{off}_j+i$};
+\node[lab,anchor=north] at (1.25,1.12) {$q\in[0,\tilde{N})$, $\tilde{N}=101^{3}$};
+
+% --- three cores, each with the i_k-th slice highlighted
+\foreach \k/\x in {1/3.55, 2/6.65, 3/9.75} {
+  \slab{\x}{0.92}{1.85}{1.00}{0.42}{0.24}{ttorange}
+  \fill[ttorange] (\x+0.38,0.92) rectangle (\x+0.76,1.92);
+  \draw[ln] (\x+0.38,0.92) -- (\x+0.38,1.92);
+  \draw[ln] (\x+0.76,0.92) -- (\x+0.76,1.92);
+  \node[lab] at (\x+1.30,1.42) {$G_{\k}$};
+  \node[badge] (b\k) at (\x+0.57,2.40) {$i_{\k}$};
+  \draw[ar] (b\k) -- (\x+0.57,1.92);
+  \draw[ln] (\x+0.57,0.92) -- (\x+0.57,0.56);
+}
+
+% --- contraction bus and node
+\draw[ln] (4.12,0.56) -- (11.98,0.56);
+\node[bd] (ct) at (12.42,0.56) {$\sum_{\alpha_1,\alpha_2}$};
+\draw[ar] (ct.east) -- (13.50,0.56);
+\slab{13.50}{0.26}{0.32}{0.60}{0.26}{0.15}{ttorange}
+\node[lab,anchor=west] at (14.06,0.56) {$2{\times}4{\times}8\ \to\ e\in\mathbb{R}^{64}$};
+
+\node[take,anchor=north] at (8.10,0.34)
+  {the three slices are contracted into one 64-vector; no row is materialised};
+
+\end{tikzpicture}
+\end{document}

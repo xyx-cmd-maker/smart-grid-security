@@ -1,0 +1,7 @@
+  samples per point: 8000   case 118
+
+     scale  spatial_s temporal_s  spatial_r temporal_r  verdict
+  ----------------------------------------------------------------------
+       1.5          -          -          -          -  generation failed
+       0.5          -          -          -          -  generation failed
+       0.2          -          -          -          -  generation failed

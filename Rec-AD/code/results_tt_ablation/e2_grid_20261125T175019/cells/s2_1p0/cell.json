@@ -1,0 +1,19 @@
+{
+  "tag": "s2_1p0",
+  "seed": 2,
+  "scale": 1.0,
+  "command": "C:\\Python314\\python.exe -X utf8 D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\data\\generate_fdia.py --case 118 --samples 8000 --seed 2 --attack-scale 1.0 --out D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\results_tt_ablation\\e2_grid_20261125T175019\\cells\\s2_1p0\\data.npz --save-injection --quiet",
+  "cwd": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code",
+  "child_exit_code": 0,
+  "child_stdout_bytes": 813,
+  "child_stdout_sha256": "ed107ac388e1393631286a5a685ffcb28ed6bb333a88e7e2c0da156748f48182",
+  "child_stderr_bytes": 0,
+  "child_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "data_npz_bytes": 105406006,
+  "data_npz_sha256": "b9d780dec9b192bbb20d3bb7683274dab6d971cbd2ec35bf125718090811a283",
+  "result_sha256": "040597c7da9ceb2a00d2a19224bf538fef5c19e9b5cfabc1a918aba1fc36ce99",
+  "started_at": "2026-11-25T17:53:44+08:00",
+  "finished_at": "2026-11-25T17:54:02+08:00",
+  "duration_s": 17.543,
+  "status": "ok"
+}

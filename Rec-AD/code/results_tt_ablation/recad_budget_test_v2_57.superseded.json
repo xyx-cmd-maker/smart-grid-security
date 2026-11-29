@@ -1,0 +1,64 @@
+﻿{
+    "_schema_status":  "SUPERSEDED_FIELD_SCHEMA",
+    "original_path":  "code/results_tt_ablation/recad_budget_test_v2_57.json",
+    "original_sha256":  "3eda508e12066e1e43b54619164d672cf624a147da899e7b9e60d98c47b75493",
+    "original_bytes":  46022,
+    "original_git_head":  "358dc3d795c583d2d1763c8f70490f8789e39ac3",
+    "original_worktree_dirty":  true,
+    "affected_fields":  [
+                            "best_checkpoint_updates"
+                        ],
+    "missing_fields":  [
+                           "final_updates",
+                           "best_epoch_zero_based",
+                           "best_epoch_one_based",
+                           "schema_version"
+                       ],
+    "defect":  "best_checkpoint_updates used steps_per_epoch * best_epoch behind a truthiness guard. train.py counts epochs from zero, so every value is one epoch short and best_epoch=0 would be written as null.",
+    "wrong_values":  {
+                         "full":  588,
+                         "dense_only":  756,
+                         "sparse_only":  1260
+                     },
+    "correct_values":  {
+                           "full":  630,
+                           "dense_only":  798,
+                           "sparse_only":  1302
+                       },
+    "correct_formula":  "steps_per_epoch * (best_epoch_zero_based + 1)",
+    "steps_per_epoch":  42,
+    "epochs_run":  60,
+    "executed_updates":  2520,
+    "superseded_by":  "code/results_tt_ablation/recad_budget_test_v3_57.json",
+    "replacement_script":  "code/analysis/recad_budget_test_v3.py",
+    "replacement_script_sha256":  "7a87c898a2305af48ad0de5b4bc981926d29588beefcf5b0dda0da0b3d649c13",
+    "schema_helper":  "code/analysis/recad_update_schema.py",
+    "schema_helper_sha256":  "5f53e3b27fe4788379e1b76925f8574efd8b248b146f0a5bf1857c2693b8687f",
+    "selftest":  "code/_selftest_budget_update_schema.py",
+    "selftest_sha256":  "ee771e3b686b4867b22eccf1398beca0b860dd1825ff84be6fe278b68f37aaeb",
+    "replacement_schema_version":  "recad.budget/2",
+    "replacement_sha256":  "2d93d0a5f1df71b13bd92363a80981e4ee238c0bf1c1ca4171f28907cf9f0227",
+    "created_at":  "2026-11-20T19:47:47+08:00",
+    "created_by":  "DSH lead session",
+    "verified_by":  null,
+    "verified_at":  null,
+    "gate_sha256":  "91010626f4f8cc645fd017a4769db773592e5bec88ffde79a4f7e9a8c34569d5",
+    "replacement_generated_at":  "2026-11-21T11:03:05+08:00",
+    "split_indices_path":  "code/results_tt_ablation/recad_budget_test_v3_57.split_indices.json",
+    "split_indices_sha256":  "20a0a679e4b186dfa448b2b72ef83873a43c83da663ae14aabd36e149a4b715e",
+    "effective_config_path":  "code/results_tt_ablation/recad_budget_test_v3_57.effective_config.json",
+    "effective_config_sha256":  "463b95fada2f7387fd45c0287cfa959f20b52936bb0e3c97e31a6f8c5f54800b",
+    "verification_status":  "GENERATED_SELF_CHECKED / INDEPENDENT REVIEW PENDING",
+    "auc_comparison":  {
+                           "v2_full_final_test":  0.50370502351528934,
+                           "v3_full_final_test":  0.50370502351528934,
+                           "v2_dense_final_test":  0.50367825782412523,
+                           "v3_dense_final_test":  0.50367825782412523,
+                           "v2_sparse_final_test":  0.50382383948012532,
+                           "v3_sparse_final_test":  0.50382383948012532,
+                           "note":  "identical to the recorded precision; the rerun reproduced the v2 point estimates"
+                       },
+    "note":  "Superseded by recad_budget_test_v3_57.json (schema recad.budget/2). The original file is byte-identical; this sidecar records the schema defect, the derived correction, and the hashes that bind the replacement. Independent review of the replacement is still pending.",
+    "updated_at":  "2026-11-21T11:23:43+08:00",
+    "replacement_status":  "GENERATED"
+}

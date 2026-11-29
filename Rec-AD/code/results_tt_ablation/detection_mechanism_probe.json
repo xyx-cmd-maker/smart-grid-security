@@ -1,0 +1,69 @@
+{
+  "schema": "recad.mechanism_probe/1",
+  "endpoint": "test-split AUC under input ablations applied at inference",
+  "bundle": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense",
+  "data": "code\\data_cache\\ieee57_fix001.npz",
+  "generator_seed": 20261126,
+  "variants": {
+    "intact": {
+      "overall_auc": 0.9992627089131332,
+      "fpr_at_intact_threshold": 0.0101905183872397,
+      "n_logits_differing_from_intact": 0,
+      "auc_random": 1.0,
+      "auc_stealthy": 0.9980581566468951,
+      "auc_load_redistribution": 0.9997542557338311
+    },
+    "permuted": {
+      "overall_auc": 0.9362561731461697,
+      "fpr_at_intact_threshold": 0.9942401417811254,
+      "n_logits_differing_from_intact": 4500,
+      "auc_random": 0.9938465671810632,
+      "auc_stealthy": 0.881639496037215,
+      "auc_load_redistribution": 0.9337234977519846
+    },
+    "sparse": {
+      "overall_auc": 0.9992622150811928,
+      "fpr_at_intact_threshold": 0.0101905183872397,
+      "n_logits_differing_from_intact": 4492,
+      "auc_random": 1.0,
+      "auc_stealthy": 0.9980566972726631,
+      "auc_load_redistribution": 0.9997542557338311
+    },
+    "both": {
+      "overall_auc": 0.935586932100676,
+      "fpr_at_intact_threshold": 0.9955693398316349,
+      "n_logits_differing_from_intact": 4500,
+      "auc_random": 0.9920943353538401,
+      "auc_stealthy": 0.8830387440508609,
+      "auc_load_redistribution": 0.9320220516135592
+    }
+  },
+  "interpretation": {
+    "time_order_dependence": 0.11641866060968009,
+    "sparse_pairing_dependence": 1.4593742320156977e-06,
+    "note": "the ranking is partly preserved when the time order is destroyed, so the separating signal is not exclusively the innovation channel; for this one seed, split and draw, the sparse pairing showed no dependence at the displayed precision"
+  },
+  "generated_at": "2026-11-26T22:01:42+08:00",
+  "sources": [
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\state.pt",
+      "sha256": "1417ef4ce2cc1c82fd340da1df90831ee8af1a5dd6b8b5634c07fc0f2ad1592a",
+      "bytes": 266387002
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\scores.npz",
+      "sha256": "936dcf3d107f615ed9467af6da3237e38f1cd29b2748ff481f30027616a8a6df",
+      "bytes": 41119
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\manifest.json",
+      "sha256": "9ed640e0daf1d41a3fe0d49ddd0b5efac8cb602f9ba1f0dd7767b5ddcd6a87e5",
+      "bytes": 6215
+    },
+    {
+      "path": "code\\results_tt_ablation\\p5_s0\\bundle_per_column_dense\\bundle.sha256",
+      "sha256": "365accc7d80995f8659e5be983763b38cfd9b76eaefcb523ed995d0fbd0f20cd",
+      "bytes": 81
+    }
+  ]
+}

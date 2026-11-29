@@ -1,0 +1,18 @@
+FDIA reference data generator
+==========================================================================
+case            : 118
+samples         : 8,000
+noise sigma     : 0.05
+attack scale    : 0.7
+benign fraction : 0.5
+pandapower      : enabled
+
+[1/2] wrote D:\Deepseek Harness\smart-grid-security\Rec-AD\code\results_tt_ablation\e2_grid_20261125T175019\cells\s2_0p7\data.npz
+      embedding table: 1,049,375 rows (0.063 GiB fp32, dim 16)
+      cardinalities  : [256, 297, 118, 32, 32, 32, 32, 1048576]
+[2/2] contract diagnostics:
+
+
+Next: verify the attack construction behaves as the threat model
+      requires (residual BDD blind to stealthy attacks):
+      python data/contract.py --describe D:\Deepseek Harness\smart-grid-security\Rec-AD\code\results_tt_ablation\e2_grid_20261125T175019\cells\s2_0p7\data.npz

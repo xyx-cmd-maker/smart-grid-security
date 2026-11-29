@@ -1,0 +1,50 @@
+{
+ "receipt_type": "checkpoint_sizes",
+ "purpose": "Byte counts and SHA-256 of the ten canonical state dictionaries. The weights themselves are excluded from the released snapshot (1.36 GB); the gate needs their size for the arithmetic and their hash to check the probe records.  When the file is present it is cross-checked against this receipt instead of being trusted.",
+ "keyed_by": "path of the state.pt file, relative to the repository root",
+ "created_at": "2026-11-29",
+ "total_bytes": 1356705615,
+ "file_count": 10,
+ "files": {
+  "code/results_tt_ablation/p5_s0/bundle_per_column_dense/state.pt": {
+   "bytes": 266387002,
+   "sha256": "1417ef4ce2cc1c82fd340da1df90831ee8af1a5dd6b8b5634c07fc0f2ad1592a"
+  },
+  "code/results_tt_ablation/p5_s0/bundle_tt_offset/state.pt": {
+   "bytes": 4954121,
+   "sha256": "d8fed2af66403e7fa9115dee3d48784d26fea967dd1092d016c3c700fc2feab7"
+  },
+  "code/results_tt_ablation/p5_s1/bundle_per_column_dense/state.pt": {
+   "bytes": 266387002,
+   "sha256": "4ff0684f91f122a686b0f2f0fe736e3706febf340ccfd3d075e727a421b21c16"
+  },
+  "code/results_tt_ablation/p5_s1/bundle_tt_offset/state.pt": {
+   "bytes": 4954121,
+   "sha256": "e392cc7ca3e8db7046c21c325600f1fd8ea3cccd9dd4710c94c20fdf10332194"
+  },
+  "code/results_tt_ablation/p5_s2/bundle_per_column_dense/state.pt": {
+   "bytes": 266387002,
+   "sha256": "00a45cc04edddc70f738ed714f7c09013d1050e98f92464ca05cc3c4d3c53002"
+  },
+  "code/results_tt_ablation/p5_s2/bundle_tt_offset/state.pt": {
+   "bytes": 4954121,
+   "sha256": "e38f757f9b6331aa64cd8c6f82f79e0e16fb01f18423d34551a37be9d0d518fc"
+  },
+  "code/results_tt_ablation/p5_s3/bundle_per_column_dense/state.pt": {
+   "bytes": 266387002,
+   "sha256": "10f7f9b40eb5410e39d8f0a1771352ba8bc4119a4ee300ce158e5771f8c6f6b8"
+  },
+  "code/results_tt_ablation/p5_s3/bundle_tt_offset/state.pt": {
+   "bytes": 4954121,
+   "sha256": "94eb67eca29ce254bafb67e7f2860f1753407cd63a6d362043746070553de1b8"
+  },
+  "code/results_tt_ablation/p5_s4/bundle_per_column_dense/state.pt": {
+   "bytes": 266387002,
+   "sha256": "731d1411a582fd3328dd3f4b04f8414e2855ef0a472388bc7f926618b49174df"
+  },
+  "code/results_tt_ablation/p5_s4/bundle_tt_offset/state.pt": {
+   "bytes": 4954121,
+   "sha256": "c2981adabdd5e1285e9eec515d70afd220e9d4f8254338ff2ceab638fc768c6d"
+  }
+ }
+}

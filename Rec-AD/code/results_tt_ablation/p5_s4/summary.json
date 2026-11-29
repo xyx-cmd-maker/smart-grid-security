@@ -1,0 +1,79 @@
+{
+  "schema": "recad.p5_smoke/2",
+  "claim": "ENGINEERING SMOKE / NON-CLAIM",
+  "epochs": 20,
+  "n_epochs_run": 12,
+  "steps_per_epoch": 42,
+  "seed": 4,
+  "device": "cuda",
+  "batch_size": 512,
+  "data": "code\\data_cache\\ieee57_fix001.npz",
+  "data_sha256": "e5d1d7c516f19ca02156eee3bd814df2f49b495b8f39a912561ff8ff9a08f641",
+  "split_sha256": "f5bf6aac893c903dfe1b8460fcc3de7c588fcc268150742ca47d7179500d4733",
+  "core_source_sha256": {
+    "code/baselines/_common.py": "172dad27326f7d738ef7e645c944b2f3b03585691381f55e44fa8cad89aea93f",
+    "code/baselines/_sequence.py": "b0aec7d462fa7314a027d8de58505efc7de79d4780c97f603baf2a7f0de0bb7d",
+    "code/baselines/transformer.py": "ac3cf6819ded53a4aa804fd3775fbf5f4b467e0237d1b9ce3c0f3fd7174353d5",
+    "code/baselines/registry.py": "6bb589f0243b42d586f5c88cfe013eb824c27bc8803822882f861e3e50ffd482",
+    "code/data/dataset.py": "318245efe8729c3cec59b50d20d5c5bdab23a806b35eeaa0f11a2065b0fa50b5",
+    "code/data/contract.py": "74c746703f18bf32b075092588f4a367cbc624f5a4313ee13864a0f917d8dfe0",
+    "code/recad/tt_table.py": "ccc3e808f655b64fbabd17d29d5f604ccc24d34e66e8113b28531b201b12eb4d",
+    "code/evaluate.py": "cad1517bea0b5cbadcf1c13f32498f43db40fd7ca654c4758f262ed56a760e93",
+    "code/_p5_smoke.py": "12a9da7203b7794087de1c1656852896df9960dab7ca29c38828817049054de0"
+  },
+  "threshold_source": "validation_benign_q99",
+  "matched_fpr_target": 0.014178112538768276,
+  "arms": {
+    "per_column_dense": {
+      "result": {
+        "impl": "per_column_dense",
+        "fit_seconds": 84.93,
+        "threshold": -2.897416353225708,
+        "val_auc": 0.9997750162905603,
+        "test_auc": 0.9993424133882974,
+        "test_benign_fpr": 0.014178112538768276,
+        "families": {
+          "random": 1.0,
+          "stealthy": 0.9881422924901185,
+          "load_redist": 0.9918032786885246
+        },
+        "matched_fpr_point": {
+          "target_fpr": 0.014178112538768276,
+          "threshold": -3.091444492340088,
+          "families": {
+            "random": 1.0,
+            "stealthy": 0.9881422924901185,
+            "load_redist": 0.9931693989071039
+          }
+        }
+      },
+      "bundle_dir": "code\\results_tt_ablation\\p5_s4\\bundle_per_column_dense"
+    },
+    "tt_offset": {
+      "result": {
+        "impl": "tt_offset",
+        "fit_seconds": 39.5,
+        "threshold": -4.804024696350098,
+        "val_auc": 0.99974516344335,
+        "test_auc": 0.9997477506448951,
+        "test_benign_fpr": 0.011519716437749225,
+        "families": {
+          "random": 1.0,
+          "stealthy": 0.9920948616600791,
+          "load_redist": 0.9931693989071039
+        },
+        "matched_fpr_point": {
+          "target_fpr": 0.014178112538768276,
+          "threshold": -5.14330530166626,
+          "families": {
+            "random": 1.0,
+            "stealthy": 0.9920948616600791,
+            "load_redist": 0.994535519125683
+          }
+        }
+      },
+      "bundle_dir": "code\\results_tt_ablation\\p5_s4\\bundle_tt_offset"
+    }
+  },
+  "created_at": "2026-11-26T15:00:21+0800"
+}

@@ -1,0 +1,1 @@
+{"mean": -0.00184453227931487, "sd": 0.010059873079747615, "ci_two": [-0.01433351201981652, 0.010644447461186781], "lower_one": -0.011436212685204467, "ni": false, "json": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\results_tt_ablation\\matched_fpr_paired.json"}

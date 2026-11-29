@@ -1,0 +1,11 @@
+{
+  "script": "code/analysis/detection_mechanism_probe.py",
+  "script_sha256": "2a6268e51cbc97efbf14d83781bbb77a64b808e0e29ce787cb6fb57867ffee34",
+  "command": "python code/analysis/detection_mechanism_probe.py",
+  "exit_code": 0,
+  "stdout": "code/results_tt_ablation/detection_mechanism_probe_stdout.txt",
+  "stdout_sha256": "71f7956cbea963331aadb859892e27fce87431095d2ca01c710d6473e5984b02",
+  "json": "code/results_tt_ablation/detection_mechanism_probe.json",
+  "json_sha256": "99d39639e48dba009d65f12628c8254e1df91f615611a2476fcd3808f55d6387",
+  "generated_at": "2026-11-26T22:01:42+08:00"
+}
