@@ -1,0 +1,11 @@
+# Byte-exact checkout.
+#
+# The artifact records SHA-256 of its own files: receipts bind a script, a stdout
+# transcript and a JSON by hash, and the number gate re-checks those hashes. Line
+# ending conversion breaks that. With core.autocrlf=true and no attributes file,
+# git rewrote CRLF working copies to LF on commit, so a fresh clone produced files
+# whose hashes no longer matched the receipts.
+#
+# `-text` disables conversion for every file, so what is committed is what is
+# checked out.
+* -text

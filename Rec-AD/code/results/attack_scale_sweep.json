@@ -48,15 +48,6 @@
       "temporal_random_vs_benign": 0.7963,
       "temporal_separates": false,
       "spatial_blind": true
-    },
-    {
-      "attack_scale": 0.02,
-      "spatial_stealthy_vs_benign": 0.5109,
-      "temporal_stealthy_vs_benign": 0.515,
-      "spatial_random_vs_benign": 0.9973,
-      "temporal_random_vs_benign": 0.5663,
-      "temporal_separates": false,
-      "spatial_blind": true
     }
   ]
 }

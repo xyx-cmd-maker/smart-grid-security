@@ -51,8 +51,13 @@ PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
             # 2026-11-25: the two schematics are TikZ sources; the PDF alone is not
             # the source of truth, and paper/ is untracked in the main repository.
             "paper/figs/src/*.tex", "paper/figs/src/*.md",
-            "paper/access/*.pdf", "paper/access/*.tex",
+            "paper/access/*.pdf", "paper/access/*.tex", "paper/access/*.py",
             "paper/build_access.py", "paper/template/*.zip",
+            # 2026-11-26 (audit 104R4-3): the main build now has its own source-to-PDF
+            # receipt, and the citation audit is regenerated from the live source.
+            # Both the builders and their receipts must be in the history copy, or the
+            # receipt certifies a script that exists only on this disk.
+            "paper/build_main.py", "paper/audit_citations.py",
             "paper/template/ACCESS_latex_template_20260513/ieeeaccess.cls",
             "codex/*.md",
             "code/results_tt_ablation/e2_grid_*/grid_receipt*.json",
@@ -80,6 +85,27 @@ PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
             "code/results_tt_ablation/p5_s[0-4]/*/manifest.json",
             "code/results_tt_ablation/p5_s[0-4]/*/bundle.sha256",
             "code/results_tt_ablation/p5_s[0-4]/*/scores.npz",
+            # 2026-11-27 (Codex F-104R18-1, P0): Table V's rank sweep produced six
+            # new runs whose JSON/config/summary had no archive anywhere, so the
+            # paper's "every run is archived" sentence was not true. JSON/CSV/summary
+            # /curve plus the two rank configs and the receipt that binds them.
+            "code/results_tt_baselines/*.json", "code/results_tt_baselines/*.csv",
+            # 2026-11-27 (Codex F-104R18.9-1): a cold restore must be able to import
+            # the package it restored; the manifest carried no code package, so the
+            # probe failed with ModuleNotFoundError no matter which mirror it read.
+            "code/baselines/*.py", "code/recad/*.py", "code/data/*.py",
+            "code/evaluate.py", "code/train.py", "code/experiments/_harness.py",
+            "code/results_tt_baselines/*.log",
+            "code/config.tt_r8.yaml", "code/config.tt_r16.yaml",
+            "code/config.baselines_tt.yaml",
+            # the runner that produced them must be archiv, not just on disk
+            # 2026-11-28 (Codex F-105R3-3): the program that writes the freeze
+            # certificate must itself be archived and content-bound.
+            "code/build_freeze_sidecar.py",
+            "code/_build_work_history_manifest.py",
+            "code/_cold_restore_check.py",
+            "code/experiments/run_rank_sweep.py",
+            "code/experiments/run_baselines.py",
             # NOTE: FREEZE-SIDECAR.json and work-history-manifest.json are NOT
             # snapshotted on purpose. Both are certificates about the snapshot;
             # a certificate that must live inside the thing it describes can only
@@ -90,7 +116,22 @@ PATTERNS = ["AGENTS*.md", "AGENT-codex.md", "研究进度.md", "slots.json",
             "HANDOFF.md"]
 
 PRESERVE_PREFIXES = ("paper/", "codex/", "code/results_tt_ablation/", "code/analysis/",
-                     "literature/A-revision/audit/")
+                     "literature/A-revision/audit/",
+                     # 2026-11-27 (Codex F-104R18-1): a flattened copy cannot be cold-restored
+                     # to "code/results_tt_baselines/x.json", the path the paper and the receipt
+                     # both name, so the canonical path is kept for this tree.
+                     "code/results_tt_baselines/",
+                     # the configs and the runner the receipt names must keep their paths too
+                     "code/config.", "code/experiments/",
+                     # 2026-11-27 (Codex F-104R18.9-1): the cold-restore import probe needs
+                     # these packages at canonical paths, or the restored tree has no
+                     # importable module.
+                     "code/baselines/", "code/recad/", "code/data/",
+                     "code/evaluate.py", "code/train.py",
+                     # 2026-11-28 (Codex F-105R3-3): the freeze tools are certificate
+                     # generators; they must keep their canonical paths in the snapshot.
+                     "code/build_freeze_sidecar.py", "code/_build_work_history_manifest.py",
+                     "code/_cold_restore_check.py")
 
 
 def dest_for(src: Path) -> Path:
