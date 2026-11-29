@@ -95,7 +95,7 @@ def resolve_sources(sources: list, expect: int) -> tuple[bool, bool]:
         return False, False
     ok, deferred = True, False
     for s in sources:
-        rel = Path(s["path"]).as_posix()
+        rel = s["path"].replace("\\", "/")   # records may carry Windows separators
         p = ROOT / rel
         if p.is_file():
             ok = ok and sha(p) == s["sha256"]
@@ -430,7 +430,7 @@ for rec, name in ((parity, "auc_parity_paired.json"), (paired, "matched_fpr_pair
     srcs = rec.get("sources", [])
     ok = len(srcs) == 10
     for s in srcs:
-        p = ROOT / s["path"]
+        p = ROOT / s["path"].replace("\\", "/")
         ok = ok and p.is_file() and sha(p) == s["sha256"]
     check(ok, f"{name} sources match the ten bundles on disk")
 
@@ -555,7 +555,7 @@ for _stem, _dir, _rname in (("sparse_pairing_probe", TT, "sparse_pairing_probe_r
         _r = json.loads(_rp.read_text(encoding="utf-8"))
         _ok = True
         for _k in ("script", "stdout", "json"):
-            _p = ROOT / _r[_k]
+            _p = ROOT / _r[_k].replace("\\", "/")
             _ok = _ok and _p.is_file() and sha(_p) == _r[_k + "_sha256"]
         check(_ok, f"{_stem} receipt binds its script, stdout and JSON")
 
@@ -719,7 +719,7 @@ check(sorted(round(v, 2) for v in _impl["batched_einsum_ratios"])
 check(round(_impl["grouping_path_ratio"]) == 574,
       "the figure's grouping-path ratio is the 574x of the text")
 for _s in _fd["sources"] + _impl["sources"]:
-    _p = ROOT / _s["file"]
+    _p = ROOT / _s["file"].replace("\\", "/")
     check(_p.is_file() and sha(_p) == _s["sha256"],
           f"figure source unchanged: {_s['file']}")
 
@@ -853,7 +853,7 @@ for _m, _r in ARCH_ROWS.items():
             f"{n} keeps the Table IV {m}/{a} row intact ({lit})"))
 
 for _s in figdata["arch_bytes"]["sources"]:
-    _p = ROOT / _s["file"]
+    _p = ROOT / _s["file"].replace("\\", "/")
     check(_p.is_file() and sha(_p) == _s["sha256"], f"architecture figure source unchanged: {_s['file']}")
 
 _abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
