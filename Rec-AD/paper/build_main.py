@@ -2,7 +2,7 @@
 
 Why this exists
 ---------------
-Audit 104R4-3 (F-104R4-3) found that `main.tex` had a later mtime than
+`main.tex` can carry a later mtime than
 `main.pdf`, and that no artifact recorded which source produced which PDF.  The
 hash chain bound the *bytes* but not the *build*: a reader could not tell from
 the evidence whether the PDF on disk came from the TeX on disk.
@@ -119,7 +119,7 @@ def main() -> int:
     text = "\n".join(text_lines) + "\n"
 
     receipt = {
-        "purpose": "source-to-PDF build identity for paper/main.pdf (audit 104R4-3)",
+        "purpose": "source-to-PDF build identity for paper/main.pdf",
         "command": "python paper/build_main.py",
         "steps": runs,
         "inputs": inputs,
