@@ -1,6 +1,6 @@
 {
   "question": "does Rec-AD's dense arm separate any attack family from clean samples at the 1% operating point, as the learning rate varies?",
-  "data_file": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\data_cache\\ieee57_fix001.npz",
+  "data_file": "code\\data_cache\\ieee57_fix001.npz",
   "arm": "dense (use_eff_tt=False), reorder and pipeline off",
   "lrs": [
     0.003,

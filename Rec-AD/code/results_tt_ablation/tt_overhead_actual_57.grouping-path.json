@@ -8,7 +8,7 @@
   "argv": [
     "analysis/tt_overhead_actual_57.py"
   ],
-  "cwd": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code",
+  "cwd": "code",
   "seed": 0,
   "batch": 512,
   "dim": 64,

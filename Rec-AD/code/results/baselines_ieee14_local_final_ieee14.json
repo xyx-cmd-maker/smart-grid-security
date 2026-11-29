@@ -2213,7 +2213,7 @@
     "power_w": 60,
     "latency_ms": 500
   },
-  "data_file": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\data_cache\\ieee14.npz",
+  "data_file": "code\\data_cache\\ieee14.npz",
   "models": [
     "BDD",
     "TemporalResidual",

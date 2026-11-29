@@ -1,6 +1,6 @@
 {
   "question": "does the TT embedding table change detection on IEEE-57?",
-  "data_file": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\data_cache\\ieee57_fix001.npz",
+  "data_file": "code\\data_cache\\ieee57_fix001.npz",
   "cells": [
     "none",
     "only:eff_tt"

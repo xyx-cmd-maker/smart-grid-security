@@ -1,5 +1,5 @@
 {
-  "data_path": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\data_cache\\ieee57_fix001.npz",
+  "data_path": "code\\data_cache\\ieee57_fix001.npz",
   "data_sha256": "e5d1d7c516f19ca02156eee3bd814df2f49b495b8f39a912561ff8ff9a08f641",
   "tier": "local",
   "batch_size": 512,

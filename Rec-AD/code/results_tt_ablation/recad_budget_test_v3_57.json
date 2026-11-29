@@ -7,7 +7,7 @@
     "data_sha256": "e5d1d7c516f19ca02156eee3bd814df2f49b495b8f39a912561ff8ff9a08f641",
     "split_sha256": "333c8cdba33452abc6c48462bf806d8fa2bb840407451dcc52b3eed8f329d708",
     "effective_config": {
-      "data_path": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\data_cache\\ieee57_fix001.npz",
+      "data_path": "code\\data_cache\\ieee57_fix001.npz",
       "data_sha256": "e5d1d7c516f19ca02156eee3bd814df2f49b495b8f39a912561ff8ff9a08f641",
       "tier": "local",
       "batch_size": 512,
@@ -224,7 +224,7 @@
     "npz_sha256": "e5d1d7c516f19ca02156eee3bd814df2f49b495b8f39a912561ff8ff9a08f641",
     "split_indices_path": "code\\results_tt_ablation\\recad_budget_test_v3_57.split_indices.json",
     "effective_config_path": "code\\results_tt_ablation\\recad_budget_test_v3_57.effective_config.json",
-    "requirements_path": "D:\\Deepseek Harness\\smart-grid-security\\Rec-AD\\code\\requirements.txt",
+    "requirements_path": "code\\requirements.txt",
     "requirements_status": "PRESENT",
     "git_status_truncated": false,
     "git_diff_cached_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
