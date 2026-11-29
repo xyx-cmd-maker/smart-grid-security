@@ -1,12 +1,13 @@
 {
-  "script": "code/analysis/sparse_pairing_probe.py",
-  "script_sha256": "200aeb0ce174ff8ca7a8054f14199e96c344f8839c9ba993936b14debfdc4b12",
-  "command": "python code/analysis/sparse_pairing_probe.py",
-  "exit_code": 0,
-  "stdout": "code/results_tt_ablation/sparse_pairing_probe_stdout.txt",
-  "stdout_sha256": "386b375d86460deaaa1c543c2c696a74fc0769df4af4ba490638caa961aecf97",
-  "json": "code/results_tt_ablation/sparse_pairing_probe.json",
-  "json_sha256": "965594fc36c895cfe7548b87f8d02e41ba7deaa18e7a5fdf0d56f0594d2ae887",
-  "test_rows": 4500,
-  "generated_at": "2026-11-26T22:00:19+08:00"
+ "script": "code/analysis/sparse_pairing_probe.py",
+ "script_sha256": "4b0776b41a427b9557972b096aa6ec531552721afa1192cb0443b9b3072e4178",
+ "command": "python code/analysis/sparse_pairing_probe.py",
+ "exit_code": 0,
+ "stdout": "code/results_tt_ablation/sparse_pairing_probe_stdout.txt",
+ "stdout_sha256": "386b375d86460deaaa1c543c2c696a74fc0769df4af4ba490638caa961aecf97",
+ "json": "code/results_tt_ablation/sparse_pairing_probe.json",
+ "json_sha256": "965594fc36c895cfe7548b87f8d02e41ba7deaa18e7a5fdf0d56f0594d2ae887",
+ "test_rows": 4500,
+ "generated_at": "2026-11-26T22:00:19+08:00",
+ "script_sha256_note": "script text edited for the published copy: comments and the module docstring only; the syntax tree is unchanged"
 }

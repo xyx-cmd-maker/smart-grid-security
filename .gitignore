@@ -345,3 +345,23 @@
 /Rec-AD/code/sync_work_history.py
 /Rec-AD/code/build_freeze_sidecar.py
 /Rec-AD/code/analysis/plot.py
+
+# One-off internal checks. Each ran once against the internal rulebook or the number
+# registry, both of which stay out of the artifact; the records they produced are
+# published above, so the driver is not needed to reproduce anything.
+/Rec-AD/code/audit_a_alignment.py
+/Rec-AD/code/build_c4_table.py
+/Rec-AD/code/build_c4_v2.py
+/Rec-AD/code/check_batch_confound.py
+/Rec-AD/code/check_seed_coverage.py
+/Rec-AD/code/check_tier_provenance.py
+/Rec-AD/code/fill_data_slots.py
+/Rec-AD/code/make_meeting_tables.py
+/Rec-AD/code/make_table3_intervals.py
+/Rec-AD/code/test_manifold_4cases.py
+/Rec-AD/code/test_residual_input.py
+/Rec-AD/code/test_residual_input_calibrated.py
+/Rec-AD/code/test_stealthy_vs_fpr.py
+/Rec-AD/code/verify_gpu_train.py
+/Rec-AD/code/verify_model_inputs.py
+/tools/make_repo_files.py

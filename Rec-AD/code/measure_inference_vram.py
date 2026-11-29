@@ -1,6 +1,6 @@
 """Inference-side VRAM, which is the quantity the deployability slots actually ask for.
 
-`slots.json` defines `deployability.recad_vram` and `deployability.transformer_vram` as the peak
+the number registry defines `deployability.recad_vram` and `deployability.transformer_vram` as the peak
 INFERENCE memory, and `config.yaml` sets `batch_size: 1  # streaming inference, matches Table V
 of the paper`. The earlier envelope experiment measured training memory at batch 1024 and 4096
 -- forward plus backward plus an optimiser step. Those are different quantities. Training memory
@@ -138,7 +138,7 @@ def main() -> int:
         "does_not_cover": ["power_w", "latency_ms"],
         "note": ("Covers one of the three envelope constraints. `n_over_budget` counts detectors "
                  "exceeding ANY constraint, so this cannot fill that slot on its own. tier=local "
-                 "is not publishable per config.yaml measure.tier and AGENTS.md 4.6."),
+ "is not publishable per config.yaml measure.tier and the project rules."),
         "memory_over_envelope": [r["detector"] for r in over],
         "rows": rows,
     }

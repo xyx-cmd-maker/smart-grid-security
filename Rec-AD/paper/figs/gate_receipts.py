@@ -2,7 +2,7 @@
 
 Why this exists
 ---------------
-Audit 99 asked for a gate instead of a printer; audit 100 accepted the receipts
+Audit 99 asked for a gate instead of a printer; accepted the receipts
 but found two gaps: the negative self-test only disturbed an old numeric
 literal, so it proved nothing about the model-fidelity and figure-source
 assertions added since, and the meta files did not record the source commit.
@@ -19,10 +19,10 @@ with one deliberate defect each, one per assertion family:
     l3a-equality  7.0e-10 -> 7.1e-10                    (family: numerical agreement)
     abs-span      the abstract's 251.7--253.5 MiB span  (family: abstract claims)
 
-The fifth was added after audit 103 (CF103-2) observed that no negative test
+The fifth was added after observed that no negative test
 covered the C1 ratios, so the claims about them were untested in both
 directions: a gate that can pass, and a gate that can fail.  The last three were
-added after audit 104 (CF104-1) found that every stored negative receipt bound an
+added after found that every stored negative receipt bound an
 older gate and an older manuscript: each one now records the gate and manuscript
 hashes it actually ran against, and there are eight families instead of five.
 
@@ -87,7 +87,7 @@ def archive(stem: str, code: int, out: str, err: str, extra: dict) -> None:
         "main_tex_sha256": sha(TEX),
         "figure_data_sha256": sha(FIGS),
         "sidecar_sha256": sha(SIDECAR) if SIDECAR.is_file() else None,
-        # audit 104R3-6: the positive receipt did not bind the C1 ledger, so a
+ # -6: the positive receipt did not bind the C1 ledger, so a
         # ledger edit could not invalidate it. It is hashed here from now on.
         "ledger_sha256": sha(LEDGER) if LEDGER.is_file() else None,
         "repo_root": git("rev-parse", "--show-toplevel"),
@@ -204,7 +204,7 @@ def main() -> int:
             lambda t: (t.replace("522--541", "522--542"),
                        t.count("522--541")),
             "the dense peak-memory span 522--541 -> 522--542 (anchor moved when the abstract stopped printing the dense payload span)"),
-        # 2026-11-27 (Codex F-104R18.10-2): the bracketed seed SD of Table V was
+ # 2026-11-27: the bracketed seed SD of Table V was
         # not covered by any assertion, so a wrong SD passed the gate. This
         # negative proves the new literal bites: 0.0068 -> 0.0069.
         perturb(
@@ -212,13 +212,13 @@ def main() -> int:
             lambda t: (t.replace("0.9868 [0.0068]", "0.9868 [0.0069]"),
                        t.count("0.9868 [0.0068]")),
             "the rank-8 seed SD in Table V 0.0068 -> 0.0069"),
-        # 2026-11-27 (Codex F-105-1): Table IV's payload cells were outside the gate;
+ # 2026-11-27: Table IV's payload cells were outside the gate;
         # this negative proves the new per-cell assertions bite.
         perturb(
             "verify-numbers-negative-11", TEX,
             lambda t: (t.replace("& 252.5 \\\\", "& 252.6 \\\\"), t.count("& 252.5 \\\\")),
             "the LSTM dense payload cell in Table IV 252.5 -> 252.6"),
-        # 2026-11-28 (Codex F-105R2-1): "2.4" occurs elsewhere in the text, so only a
+ # 2026-11-28: "2.4" occurs elsewhere in the text, so only a
         # row-scoped assertion can catch a TT payload cell edited in place.
         perturb(
             "verify-numbers-negative-12", TEX,

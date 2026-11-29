@@ -10,7 +10,7 @@
     "power_w",
     "latency_ms"
   ],
-  "note": "Covers one of the three envelope constraints. `n_over_budget` counts detectors exceeding ANY constraint, so this cannot fill that slot on its own. tier=local is not publishable per config.yaml measure.tier and AGENTS.md 4.6.",
+ "note": "Covers one of the three envelope constraints. `n_over_budget` counts detectors exceeding ANY constraint, so this cannot fill that slot on its own. tier=local is not publishable per config.yaml measure.tier and the project rules.",
   "memory_over_envelope": [],
   "rows": [
     {

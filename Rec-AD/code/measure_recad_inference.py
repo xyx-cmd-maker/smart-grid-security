@@ -155,7 +155,7 @@ def main() -> int:
         "publishable": False,
         "fills": "deployability.recad_vram (magnitude only; tier=local is not publishable)",
         "note": ("Same protocol as measure_power_latency.py so the numbers are comparable to "
-                 "the baseline rows. AGENTS.md 4.6 restricts reported resource numbers to "
+ "the baseline rows. the project rules restricts reported resource numbers to "
                  "t4/rtx2060/jetson, so these cannot go into the manuscript as they stand."),
         "rows": rows,
     }, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -138,7 +138,7 @@ def main() -> int:
     print("\nwrote", OUT)
     print(text, end="")
 
-    # Audit 104R2 (CF104R2-7): this probe had a hand-written receipt that kept
+ # (R2-7): this probe had a hand-written receipt that kept
     # pointing at an older JSON. It now writes its own, binding the script too.
     stdout_path = OUT.with_name(OUT.stem + "_stdout.txt")
     stdout_path.write_text(text, encoding="utf-8", newline="\n")

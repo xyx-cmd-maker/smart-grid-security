@@ -245,7 +245,7 @@ def evaluate_detector(model,
     #
     # Reported under a distinct prefix so the two are never confused: `detect_rate_*`
     # stays as the calibrated-operating-point number, `detect_rate_*_at_fpr1pct` is the
-    # common-operating-point one. AGENTS.md 4.8: name the frame of reference or the
+ # common-operating-point one. the project rules: name the frame of reference or the
     # comparison is invalid.
     # The common operating point must be chosen on VALIDATION benign scores. Choosing
     # it on test benign would fit the threshold to the evaluation set (test-set

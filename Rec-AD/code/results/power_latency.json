@@ -16,7 +16,7 @@
     "power_w (sampled externally)"
   ],
   "over_envelope": [],
-  "note": "tier=local is not publishable per config.yaml and AGENTS.md 4.6. Power must be read from the external sampler.",
+ "note": "tier=local is not publishable per config.yaml and the project rules. Power must be read from the external sampler.",
   "rows": [
     {
       "model": "Autoencoder",

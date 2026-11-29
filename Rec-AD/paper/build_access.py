@@ -132,7 +132,7 @@ def main() -> int:
     dst.write_text(out, encoding="utf-8", newline="\n")
 
     # The Access title is hard-coded in PREAMBLE, so it can drift away from the
-    # IEEEtran one (audit 104, CF104-9: it did).  Compare them here instead of
+ # IEEEtran one (,: it did). Compare them here instead of
     # trusting the next reader to notice.
     def _title_norm(s: str) -> str:
         return re.sub(r"\s+", " ", s.replace("\\\\", " ")).strip()

@@ -1,7 +1,7 @@
 {
   "protocol": "pooled two-proportion z test, same detector and threshold",
   "why": "A detect rate's chance level is the row's false-alarm rate, not 0.5. An earlier plan to compare 0.3837 against 0.5 was answered on the wrong scale.",
-  "note": "Rates are taken from slots.json, not recomputed from scores. The counts are derived from the rates times the split sizes, so they inherit any rounding in the stored rates.",
+ "note": "Rates are taken from the number registry, not recomputed from scores. The counts are derived from the rates times the split sizes, so they inherit any rounding in the stored rates.",
   "rows": [
     {
       "row": "BDD",

@@ -2,7 +2,7 @@
 
 Why this exists
 ---------------
-Audit 100 (CF100-6) rejected the previous probe: `probe_of.tex` was written 38 s
+ rejected the previous probe: `probe_of.tex` was written 38 s
 before the final `main_access.tex`, so it still carried the old novelty
 sentence, single-column floats and the old same-seed wording. A layout verdict
 taken from it is a verdict about a file that was never submitted.
@@ -44,7 +44,7 @@ SRC = ACCESS / "main_access.tex"
 PROBE = ACCESS / "probe_of.tex"
 RECEIPT = ROOT / "literature" / "A-revision" / "audit" / "receipts" / "probe-receipt.meta.json"
 # The renders used to live on the external SSD (G:). It is not always mounted,
-# and audit 104R3-7 found the receipt pointing at a directory that no longer
+# and -7 found the receipt pointing at a directory that no longer
 # existed, so the renders had no recoverable copy. They are now archived inside
 # the project; RECAD_RENDER_ROOT still overrides the location if you want them
 # off the system disk.
@@ -127,7 +127,7 @@ def main() -> int:
     log = (ACCESS / "main_access.log").read_text(encoding="utf-8", errors="replace")
     warns = re.findall(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", log)
 
-    # Audit 104R2 (CF104R2-2): the archived stdout was a hand-kept file from an
+ # (R2-2): the archived stdout was a hand-kept file from an
     # older 11-page build while the meta described the current one.  The text the
     # script prints is now the archived text, and the meta binds its hash.
     lines = [f"{name}: exits {results[name]['exit_codes']}  "

@@ -1,7 +1,7 @@
 {
  "kind": "rank-sweep content receipt (post-hoc; writer identified by static evidence)",
  "created_at": "2026-11-27T20:49:47+08:00",
- "audit_ref": "Codex Pack 104 v18 review F-104R18-1 / F-104R18-5, corrected per F-104R18.9-2 (the runner was mis-bound in the first version)",
+ "audit_ref": " review /, corrected per (the runner was mis-bound in the first version)",
  "why": "The six rank-sweep runs were executed before the per-run stdout/meta practice, so no exit code, stdout or command line file exists for them. This receipt binds every artifact they left behind and the writer that produced it.",
  "writer_identification": {
   "writer": {
@@ -19,7 +19,7 @@
  "acceptance_rule": {
   "a_run_is_complete_when": "its grid JSON holds one record per (model, seed) cell with n_records == models x seeds, a matching _summary.json exists, and the per-seed curve files exist for every seed",
   "identity_is_content_first": "writer hash + config hash + grid JSON hash identify the code, the settings and the output; the commit id is not used",
-  "status": "PARTIAL by AGENTS-AUDIT-LOOP's execution-receipt standard: exit code, stdout, start/end wall-clock and source commit are not known and are null, not invented"
+ "status": "PARTIAL by the execution-receipt standard's execution-receipt standard: exit code, stdout, start/end wall-clock and source commit are not known and are null, not invented"
  },
  "data": {
   "file": {

@@ -6,7 +6,7 @@ every baseline, so whether the envelope binds at all now depends on power and la
 measures them.
 
 The latency protocol is fixed by the project rather than chosen here: `config.yaml` sets
-`batch_size: 1  # streaming inference` and AGENTS.md 4.6 requires batch=1, warmup=50,
+`batch_size: 1 # streaming inference` and the project rules requires batch=1, warmup=50,
 measure=500, reported as p50/p95/p99. The power budget is 60 W and the latency budget 500 ms.
 
 It also builds Rec-AD itself, which `deployability.recad_vram` asks for and which the earlier
@@ -186,7 +186,7 @@ def main() -> int:
         "covers": ["latency_ms", "vram_mib"],
         "does_not_cover": ["power_w (sampled externally)"],
         "over_envelope": over_any,
-        "note": ("tier=local is not publishable per config.yaml and AGENTS.md 4.6. "
+ "note": ("tier=local is not publishable per config.yaml and the project rules. "
                  "Power must be read from the external sampler."),
         "rows": rows,
     }, ensure_ascii=False, indent=2), encoding="utf-8")

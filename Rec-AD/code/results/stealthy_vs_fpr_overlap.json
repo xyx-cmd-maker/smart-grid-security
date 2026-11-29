@@ -17,7 +17,7 @@
       "n_eff_benign": 280,
       "above_floor_after_correction": false,
       "counts_are_derived_from_rates": true,
-      "caveat": "counts derived from slots.json rates times split sizes, not counted from scores; overlapping windows mean the naive p is optimistic"
+ "caveat": "counts derived from the number registry rates times split sizes, not counted from scores; overlapping windows mean the naive p is optimistic"
     },
     {
       "row": "Transformer",
@@ -32,7 +32,7 @@
       "n_eff_benign": 280,
       "above_floor_after_correction": true,
       "counts_are_derived_from_rates": true,
-      "caveat": "counts derived from slots.json rates times split sizes, not counted from scores; overlapping windows mean the naive p is optimistic"
+ "caveat": "counts derived from the number registry rates times split sizes, not counted from scores; overlapping windows mean the naive p is optimistic"
     },
     {
       "row": "TemporalResidual",
@@ -47,7 +47,7 @@
       "n_eff_benign": 280,
       "above_floor_after_correction": true,
       "counts_are_derived_from_rates": true,
-      "caveat": "counts derived from slots.json rates times split sizes, not counted from scores; overlapping windows mean the naive p is optimistic"
+ "caveat": "counts derived from the number registry rates times split sizes, not counted from scores; overlapping windows mean the naive p is optimistic"
     }
   ]
 }

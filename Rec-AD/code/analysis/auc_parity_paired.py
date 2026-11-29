@@ -137,7 +137,7 @@ def main() -> int:
     }, indent=2, ensure_ascii=False)
     print(text)
 
-    # Audit 104R2 (CF104R2-7): the receipt used to be a hand-written sidecar that
+ # (R2-7): the receipt used to be a hand-written sidecar that
     # kept pointing at an older JSON.  It is now produced by the run that made the
     # data, and it binds the producing script's own bytes.
     stdout_path = RES / "auc_parity_paired_stdout.txt"

@@ -12,7 +12,7 @@ for path in sorted(results_dir.glob("*.json")):
 
 **读取 `code/results/` 下的【全部】JSON —— 包括 `*__selftest_*.json`。**
 
-而本项目的硬约束（`AGENTS.md` §4.2）写着：
+而本项目的硬约束（`the project rules` §4.2）写着：
 
 > **`*__selftest_*` 是合成小数据的管线自检产物，永远不得进入论文、回复信、cover letter 或任何对外文本。**
 

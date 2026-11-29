@@ -1,6 +1,6 @@
 """Is the sparse block's *pairing* load-bearing? Global and family-stratified test.
 
-Codex audit 104 (CF104-5) pointed out that `detection_mechanism_probe.py` permutes
+ pointed out that `detection_mechanism_probe.py` permutes
 the sparse rows **within each batch** only:
 
     b["sparse"] = b["sparse"][torch.randperm(n, generator=gen)]      # n = batch size
@@ -182,7 +182,7 @@ def main() -> int:
             print(f"  {k:<34} {v:+.4f} AUC")
     print("wrote", OUT.relative_to(ROOT))
 
-    # Audit 104R2 (CF104R2-7): this probe had no receipt at all, so nothing bound
+ # (R2-7): this probe had no receipt at all, so nothing bound
     # the JSON to the script that produced it. It now writes its own, in the same
     # shape the other probes use.
     stdout_path = OUT.with_name(OUT.stem + "_stdout.txt")

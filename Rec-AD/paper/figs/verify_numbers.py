@@ -13,7 +13,7 @@ Pack 98 audit P1-98J asked for a gate rather than a printer. This script fails
 6. neither build names a file, path or per-file hash of this machine;
 7. the composition table's rows reconcile with the bytes on disk;
 8. the effective-config sidecar is bound to the current bundle manifest;
-9. the notation fixed by audit 103 has not regressed: column modes written
+9. the notation fixed by has not regressed: column modes written
    `(n_1,n_2,n_3)`, the flat row index in Fig. 2 written `q`, and no
    `min(m_k,n_k)` capacity claim;
 10. the wordings withdrawn by earlier audits have not come back;
@@ -24,7 +24,7 @@ Pack 98 audit P1-98J asked for a gate rather than a printer. This script fails
 
 What is NOT covered, stated so the list above cannot drift again: numbers that
 appear only in the appendix tables, and ledger rows other than the four ratios
-in item 5. Audit 103 (CF103-2) found this docstring claiming the whole ledger
+in item 5. found this docstring claiming the whole ledger
 and "every number in this file" when the code opened neither; the fix is both
 the extra checks above and this paragraph.
 
@@ -172,7 +172,7 @@ check(any(grid_dir.name in n for n in src_names),
 # ----------------------------------------------------------- 4. manuscript
 # Both builds carry the same body, so a literal that survives in only one of
 # them is a stale build, not a stylistic choice. Every text assertion below is
-# therefore made twice, once per build (audit 103, CF103-2).
+# therefore made twice, once per build.
 tex = TEX.read_text(encoding="utf-8")
 acc = ACC.read_text(encoding="utf-8")
 builds = (("main.tex", tex), ("main_access.tex", acc))
@@ -232,7 +232,7 @@ fig1_body = (FIGS / "src" / "fig_frontends.tex").read_text(encoding="utf-8")
 check(re.search(r"--\s*\(\s*-?\d", fig1_body) is None,
       "Fig. 1 ends every arrow on a node anchor, not an absolute coordinate")
 
-# --- 4c. object identity and symbol disambiguation (audit 101, CF101-1 / CF101-2)
+# --- 4c. object identity and symbol disambiguation (, / )
 # The two arms are trained separately, so nothing may read as one trained model
 # sharing weights; and `m` is the measurement dimension everywhere, so the padded
 # vocabulary size must be written tilde-N, as it already is in Section IV-B.
@@ -251,7 +251,7 @@ both(lambda n, b: check("$m=(101,101,101)$" not in b,
 both(lambda n, b: check("$(m_{1},m_{2},m_{3})=(101,101,101)$" in b,
                         f"{n} writes the TT modes as (m_1,m_2,m_3)"))
 
-# --- 4d. notation and the TT rank bound (audit 103, CF103-1 / CF103-6 / CF103-7)
+# --- 4d. notation and the TT rank bound (, / / )
 # An earlier revision called the dense arm "the r_k -> min(m_k,n_k) limit". That
 # is not the full-rank bound of a TT decomposition: the k-th rank is bounded by
 # the smaller of the two products of the row-times-column mode dimensions either
@@ -438,7 +438,7 @@ fam = parity["per_family"]
 max_abs = max(v["max_abs_diff"] for v in fam.values())
 check(f"{max_abs:.4f}" == "0.0016",
       "paired AUC difference displays as 0.0016")
-# audit 104 (CF104-6): 0.0016356 is larger than 0.0016, so 0.0016 cannot carry
+# 0.0016356 is larger than 0.0016, so 0.0016 cannot carry
 # the word "at most". The text must use a true bound (0.0017) and may show the
 # exact maximum (0.00164) where it is described rather than bounded.
 check(f"{max_abs:.5f}" == "0.00164",
@@ -509,7 +509,7 @@ check(f"{pv['intact']['fpr_at_intact_threshold'] * 100:.1f}" == "1.0"
 sourced_check(probe.get("sources", []), 4,
               "mechanism probe sources match the four bundle files")
 
-# ---- 11b. the same ablation at global and family scope (audit 104, CF104-5)
+# -- 11b. the same ablation at global and family scope
 # The first probe permuted inside each batch only, and the test loader is not
 # shuffled, so a batch can be family-blocked.  This record repeats the shuffle
 # over the whole test split and within attack families; the paper's sentence
@@ -538,7 +538,7 @@ for lit in ("0.9981", "0.8816", "4{,}500", "4{,}495",
             "one fixed test split"):
     both(lambda n, b, lit=lit: check(lit in b, f"{n} contains {lit}"))
 
-# Audit 104R2 (CF104R2-5): the batch and stratum scopes are not independent
+# (R2-5): the batch and stratum scopes are not independent
 # evidence when the test loader does not shuffle, and the temporal permutation
 # moves token order and positional encoding as well as the innovation channel.
 # Both limits have to stay in the text.
@@ -546,7 +546,7 @@ both(lambda n, b: check("not independent evidence" in b
                         and "does not separate the innovation channel" in b,
                         f"{n} states what the mechanism probe cannot separate"))
 
-# Audit 104R2 (CF104R2-7): both probe JSONs are bound to the script that made
+# (R2-7): both probe JSONs are bound to the script that made
 # them, and each receipt's three hashes must match the bytes on disk.
 for _stem, _dir, _rname in (("sparse_pairing_probe", TT, "sparse_pairing_probe_receipt.json"), ("auc_parity_paired", TT, "auc_parity_receipt.json")):
     _rp = _dir / _rname
@@ -559,7 +559,7 @@ for _stem, _dir, _rname in (("sparse_pairing_probe", TT, "sparse_pairing_probe_r
             _ok = _ok and _p.is_file() and sha(_p) == _r[_k + "_sha256"]
         check(_ok, f"{_stem} receipt binds its script, stdout and JSON")
 
-# ------------- 12. the L3a implementation comparison (audit 104, 2026-11-26)
+# ------- 12. the L3a implementation comparison (, 2026-11-26)
 # Section VII (the L3a paragraph) reports that the same TT table costs 1.20x the dense lookup when
 # its slices are contracted in a chain of per-core batched einsum calls and 574x when they are
 # contracted through a grouping path, and that the two paths compute the same
@@ -601,7 +601,7 @@ check(eq_rec["protocol"]["one_model_two_paths"] is True
 check(eq_rec["output_shape"] == [512, 64],
       "the equality check compares the 512x64 frontend output")
 
-# audit 104 (CF104-7): recompute the two ratios from the fifteen timed steps
+# recompute the two ratios from the fifteen timed steps
 # instead of trusting the stored ratio fields. Deleting or editing a trial must
 # break the gate, not just the summary line.
 _trials = {k: [t for tr in v["trials"] for t in tr] for k, v in cmp_rec["results"].items()}
@@ -641,7 +641,7 @@ both(lambda n, b: check("Five seeds $(0,1,2,3,4)$" in b
                         f"{n} lists the seed integers the availability "
                         f"statement points at"))
 
-# ------------- 14. scope, title and cross-space wording (audit 104, P1-104F/G)
+# ------- 14. scope, title and cross-space wording (, P1-104F/G)
 # The title must not claim that the temporal result is a property of the TT
 # frontend, the "cost not accuracy" sentence must agree with Section VII-B, and
 # the cross-space 34x comparison must be gone.
@@ -677,7 +677,7 @@ both(lambda n, b: check("mode products $m_{k}n_{k}=(202,404,808)$" in b
                         and "a common remedy" in b,
                         f"{n} uses the corrected terminology"))
 
-# ------------- 15. the two statistical sentences (audit 104R2, CF104R2-3/4)
+# ------- 15. the two statistical sentences (, R2-3/4)
 # 0.0016356666 is the raw maximum; 0.00164 is a five-decimal display of it, and
 # 0.0017 is the conservative bound. The interval [-1.43,+1.06] excludes losses
 # larger than about 1.43 pp, not a 1.4 pp loss, which lies inside it.
@@ -795,7 +795,7 @@ for _m in ("LSTM", "CNN", "Transformer"):
     for _v in (_row["auc_d"], _row["auc_t"], _row["st_d"], _row["st_t"]):
         both(lambda n, b, lit=f"{_v:.4f}": check(lit in b, f"{n} prints {lit}"))
     # Payload MiB and training seconds are checked by the row pattern below, scoped to
-    # the Table IV block (2026-11-28, Codex F-105R2-1). A whole-document literal would
+ # the Table IV block (2026-11-28, ). A whole-document literal would
     # also pass when the cell is edited in place, because short values like "3.2" occur
     # many times elsewhere, and it would make one perturbation fail two checks.
 
@@ -821,7 +821,7 @@ for _m, _r in ARCH_ROWS.items():
           and abs(_f["dense_auc"] - _r["auc_d"]) < 1e-12,
           f"figure-data agrees with the {_m} record")
 
-# 2026-11-28 (Codex F-105R2-1): the checks above ask whether a literal appears
+# 2026-11-28: the checks above ask whether a literal appears
 # anywhere in the build, and short ones like "3.2" appear 19 times.  A cell edited
 # in place could therefore pass.  These row patterns are matched inside the Table IV
 # tabular block only, with optional \textbf{} wrappers, so each cell is bound to its
@@ -887,7 +887,7 @@ for _tag in ("r8", "r16", "tt"):
              f"{_rs[0]['model_bytes'] / 2**20:.1f}",
              f"{statistics.fmean([r['auc'] for r in _rs]):.4f}",
              f"{statistics.fmean([r['detect_rate_stealthy'] for r in _rs]):.4f}",
-             # 2026-11-27 (Codex F-104R18.10-2): the bracketed seed SD carries the
+ # 2026-11-27: the bracketed seed SD carries the
              # paper's "spread as large as the differences" sentence, so it must be
              # recomputed here too. Without this literal a wrong SD still passed.
              f"[{statistics.stdev([r['detect_rate_stealthy'] for r in _rs]):.4f}]")

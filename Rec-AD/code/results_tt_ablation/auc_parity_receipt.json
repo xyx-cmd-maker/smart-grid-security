@@ -1,11 +1,12 @@
 {
-  "script": "code/analysis/auc_parity_paired.py",
-  "script_sha256": "70aac8313bd727332d1777988ea6653728d8e1875274e8c6330f6c206155394c",
-  "command": "python code/analysis/auc_parity_paired.py",
-  "exit_code": 0,
-  "stdout": "code/results_tt_ablation/auc_parity_paired_stdout.txt",
-  "stdout_sha256": "8f29f14123b367c5f3056dd97bb7dc184b41f94c3f70635fbe5be9bae32e96fb",
-  "json": "code/results_tt_ablation/auc_parity_paired.json",
-  "json_sha256": "a342bd5355e3ee0913b8a55082c6f3b157c25ab1c4e087f6ca9bd05051464529",
-  "generated_at": "2026-11-26T19:37:32.149072+08:00"
+ "script": "code/analysis/auc_parity_paired.py",
+ "script_sha256": "1c1011408c768d0c63d7ade3e1f8e3f5a9b05cb993b2a38d760f499f87334f0f",
+ "command": "python code/analysis/auc_parity_paired.py",
+ "exit_code": 0,
+ "stdout": "code/results_tt_ablation/auc_parity_paired_stdout.txt",
+ "stdout_sha256": "8f29f14123b367c5f3056dd97bb7dc184b41f94c3f70635fbe5be9bae32e96fb",
+ "json": "code/results_tt_ablation/auc_parity_paired.json",
+ "json_sha256": "a342bd5355e3ee0913b8a55082c6f3b157c25ab1c4e087f6ca9bd05051464529",
+ "generated_at": "2026-11-26T19:37:32.149072+08:00",
+ "script_sha256_note": "script text edited for the published copy: comments and the module docstring only; the syntax tree is unchanged"
 }
