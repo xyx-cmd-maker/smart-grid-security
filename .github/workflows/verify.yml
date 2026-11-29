@@ -1,0 +1,81 @@
+name: verify
+
+# The artifact hashes itself: receipts bind a script, a stdout transcript and a JSON
+# by SHA-256, and the number gate re-checks those hashes. That makes two things worth
+# guarding on every push. First, the gate has to keep passing on the committed bytes.
+# Second, a checkout must reproduce those bytes exactly -- which is why this runs on
+# Windows as well as Linux, since the two differ in how git handles line endings.
+# One commit before this workflow existed shipped blobs whose hashes did not match the
+# receipts once cloned, and nothing caught it until a reader tried.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  numbers:
+    name: number gate (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The gate prints one line per literal it checks and needs no third-party
+      # packages, so this step is the whole scientific check in about ten seconds.
+      - name: Run the number gate
+        shell: bash
+        working-directory: Rec-AD
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/gate.txt"
+          python paper/figs/verify_numbers.py --allow-deferred-checkpoints | tee "$out"
+          grep -q "RESULT: PASS" "$out" || {
+            echo "::error::the gate did not report RESULT: PASS"; exit 1; }
+
+          # The ten trained state dictionaries are not committed. Two checks compare
+          # their hashes against the records that cite them and cannot run without the
+          # bytes, so with the weights absent exactly those two are deferred. If the
+          # weights are ever added to the tree this branch flips, which is the signal
+          # to revisit the README paragraph that explains the deferral.
+          if [ -f code/results_tt_ablation/p5_s0/bundle_tt_offset/state.pt ]; then
+            echo "weights present: nothing may be deferred"
+            grep -q "deferred" "$out" && {
+              echo "::error::checks were deferred although the weights are present"; exit 1; }
+          else
+            echo "weights absent: exactly two checks must defer"
+            grep -q "RESULT: PASS (2 deferred)" "$out" || {
+              echo "::error::expected RESULT: PASS (2 deferred)"; exit 1; }
+            grep -q "mechanism probe sources" "$out" || {
+              echo "::error::the deferred checks are not the ones documented"; exit 1; }
+          fi
+
+      # A gate that writes to the tree cannot be re-run on the same bytes, and a
+      # reader would have no way to tell a real failure from a stale working copy.
+      - name: The gate must leave the tree untouched
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::the gate modified the working tree"
+            git status --porcelain
+            exit 1
+          fi
+
+      # The README tells readers to run this too, so it has to work from a clone that
+      # has no weights. Linux only: it adds a matplotlib install and the output is the
+      # same on both platforms.
+      - name: Regenerate the figures
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        working-directory: Rec-AD
+        run: |
+          python -m pip install --quiet matplotlib==3.10.9
+          python paper/figs/make_figures.py

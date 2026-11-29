@@ -12,6 +12,15 @@
 /*
 !/.gitignore
 !/.gitattributes
+
+# CI: the workflow that runs the gate on every push. Each level is reopened and its
+# contents closed again, so only this one file is published and a second workflow
+# added later stays out until someone names it here.
+!/.github/
+/.github/**
+!/.github/workflows/
+/.github/workflows/**
+!/.github/workflows/verify.yml
 !/README.md
 !/LICENSE
 !/CHANGELOG.md
